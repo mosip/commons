@@ -111,10 +111,11 @@ public class UinServiceImpl implements UinService {
 	}
 
 	/**
-	 * Selects one {@code UNUSED} UIN with {@code SKIP LOCKED}, retrying so a row
-	 * locked by a fetch that later rolls back is not reported as pool exhaustion.
+	 * Selects one {@code UNUSED} UIN with {@code SKIP LOCKED}, then waits with
+	 * {@code FOR UPDATE} if every unlocked attempt missed so a still-locked unused
+	 * row is not reported as pool exhaustion.
 	 *
-	 * @return locked pool entity, or {@code null} when none remain after retries
+	 * @return locked pool entity, or {@code null} when none remain
 	 */
 	private UinEntity lockUnusedUin() {
 		int attempts = Math.max(fetchRetryAttempts, 1);
@@ -128,11 +129,11 @@ public class UinServiceImpl implements UinService {
 					Thread.sleep(fetchRetryBackoffMs);
 				} catch (InterruptedException interrupted) {
 					Thread.currentThread().interrupt();
-					return null;
+					return uinRepository.findFirstByStatusWaiting(UinGeneratorConstant.UNUSED);
 				}
 			}
 		}
-		return null;
+		return uinRepository.findFirstByStatusWaiting(UinGeneratorConstant.UNUSED);
 	}
 
 	

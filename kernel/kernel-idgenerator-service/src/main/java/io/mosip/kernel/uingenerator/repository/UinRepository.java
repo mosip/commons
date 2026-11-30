@@ -46,6 +46,17 @@ public interface UinRepository extends JpaRepository<UinEntity, String> {
 	public UinEntity findFirstByStatus(String status);
 
 	/**
+	 * Waits for a locked UNUSED row instead of skipping it. Used only after
+	 * {@link #findFirstByStatus(String)} retries return nothing, so
+	 * {@code UIN_NOT_FOUND} is not returned while an unused UIN still exists.
+	 *
+	 * @param status status of the uin
+	 * @return an unused uin, or {@code null} when the pool is empty
+	 */
+	@Query(value = "select uu.uin, uu.cr_by, uu.cr_dtimes, uu.del_dtimes, uu.is_deleted, uu.upd_by, uu.upd_dtimes, uu.uin_status from kernel.uin uu where uu.uin_status=? limit 1 FOR UPDATE", nativeQuery = true)
+	public UinEntity findFirstByStatusWaiting(String status);
+
+	/**
 	 * find a UIN in pool
 	 * 
 	 * @param uin pass uin as param

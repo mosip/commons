@@ -58,6 +58,7 @@ public class UinGeneratorServiceTest {
 	public void getUinNotFoundTest() {
 
 		Mockito.when(uinRepository.findFirstByStatus("UNUSED")).thenReturn(null);
+		Mockito.when(uinRepository.findFirstByStatusWaiting("UNUSED")).thenReturn(null);
 		uinGeneratorServiceImpl.getUin(null);
 	}
 
@@ -78,6 +79,17 @@ public class UinGeneratorServiceTest {
 		Mockito.when(authHandler.getContextUser(routingContext)).thenReturn(TEST_USER);
 		uinGeneratorServiceImpl.getUin(routingContext);
 		Mockito.verify(uinRepository, Mockito.times(2)).findFirstByStatus("UNUSED");
+		Mockito.verify(uinRepository, Mockito.never()).findFirstByStatusWaiting("UNUSED");
+	}
+
+	@Test
+	public void getUinWaitsAfterSkipLockedExhausted() {
+		UinEntity entity = new UinEntity("9723157067", "UNUSED");
+		Mockito.when(uinRepository.findFirstByStatus("UNUSED")).thenReturn(null);
+		Mockito.when(uinRepository.findFirstByStatusWaiting("UNUSED")).thenReturn(entity);
+		Mockito.when(authHandler.getContextUser(routingContext)).thenReturn(TEST_USER);
+		uinGeneratorServiceImpl.getUin(routingContext);
+		Mockito.verify(uinRepository).findFirstByStatusWaiting("UNUSED");
 	}
 
 	@Test(expected = UinNotIssuedException.class)
