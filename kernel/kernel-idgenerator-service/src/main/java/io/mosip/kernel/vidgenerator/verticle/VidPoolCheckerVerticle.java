@@ -25,8 +25,9 @@ import io.vertx.core.logging.LoggerFactory;
  * <p>
  * Consumes {@link EventType#CHECKPOOL} and {@link EventType#INITPOOL}; sends
  * {@link EventType#GENERATEPOOL}. CHECKPOOL is debounced by
- * {@code mosip.kernel.vid.pool-check-cooldown-ms} (default 30s) and skipped while
- * generation is already running. On successful INITPOOL it deploys
+ * {@code mosip.kernel.vid.pool-check-cooldown-ms} (default 30s); a suppressed
+ * signal schedules one deferred check at the cooldown boundary. Generation in
+ * progress skips the count. On successful INITPOOL it deploys
  * {@link HttpServerVerticle}. Threshold is {@code mosip.kernel.vid.min-unused-threshold}.
  * </p>
  */
@@ -62,6 +63,9 @@ public class VidPoolCheckerVerticle extends AbstractVerticle {
 
 	private volatile long lastPoolCheckMillis;
 
+	/** Vert.x timer id for a deferred CHECKPOOL; {@code -1} when none is pending. */
+	private volatile long deferredCheckTimerId = -1;
+
 	/**
 	 * Registers CHECKPOOL and INITPOOL event-bus consumers.
 	 *
@@ -79,7 +83,8 @@ public class VidPoolCheckerVerticle extends AbstractVerticle {
 				return;
 			}
 			long now = System.currentTimeMillis();
-			if (now - lastPoolCheckMillis < poolCheckCooldownMs) {
+			if (lastPoolCheckMillis > 0 && now - lastPoolCheckMillis < poolCheckCooldownMs) {
+				scheduleDeferredCheck(poolCheckCooldownMs - (now - lastPoolCheckMillis));
 				return;
 			}
 			lastPoolCheckMillis = now;
@@ -126,6 +131,40 @@ public class VidPoolCheckerVerticle extends AbstractVerticle {
 				deployHttpVerticle(start);
 			}
 		});
+	}
+
+	/**
+	 * Ensures a suppressed CHECKPOOL still runs a count when the cooldown expires.
+	 * Reuses one pending timer so a burst of fetches during the window is one query.
+	 *
+	 * @param delayMs remaining cooldown in milliseconds
+	 */
+	private void scheduleDeferredCheck(long delayMs) {
+		if (deferredCheckTimerId != -1) {
+			return;
+		}
+		long delay = Math.max(delayMs, 1L);
+		deferredCheckTimerId = vertx.setTimer(delay, id -> {
+			deferredCheckTimerId = -1;
+			if (locked.get()) {
+				scheduleDeferredCheck(poolCheckCooldownMs);
+				return;
+			}
+			lastPoolCheckMillis = 0;
+			vertx.eventBus().publish(EventType.CHECKPOOL, EventType.CHECKPOOL);
+		});
+	}
+
+	/**
+	 * Cancels a pending deferred CHECKPOOL so it cannot fire after undeploy.
+	 */
+	@Override
+	public void stop() {
+		long timerId = deferredCheckTimerId;
+		deferredCheckTimerId = -1;
+		if (timerId != -1) {
+			vertx.cancelTimer(timerId);
+		}
 	}
 
 	/**

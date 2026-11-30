@@ -56,6 +56,19 @@ public class VidServiceImpl implements VidService {
 	private int pageSize;
 
 	/**
+	 * Times to call {@code findFirstByStatus} when SKIP LOCKED returns no row
+	 * ({@code mosip.kernel.vid.fetch-retry-attempts}).
+	 */
+	@Value("${mosip.kernel.vid.fetch-retry-attempts:3}")
+	private int fetchRetryAttempts;
+
+	/**
+	 * Pause between SKIP LOCKED retries ({@code mosip.kernel.vid.fetch-retry-backoff-ms}).
+	 */
+	@Value("${mosip.kernel.vid.fetch-retry-backoff-ms:50}")
+	private long fetchRetryBackoffMs;
+
+	/**
 	 * Unused VID pool.
 	 */
 	@Autowired
@@ -96,7 +109,7 @@ public class VidServiceImpl implements VidService {
 		VidFetchResponseDto vidFetchResponseDto = new VidFetchResponseDto();
 		VidEntity vidEntity = null;
 		try {
-			vidEntity = vidRepository.findFirstByStatus(VidLifecycleStatus.AVAILABLE);
+			vidEntity = lockAvailableVid();
 		} catch (DataAccessException exception) {
 			LOGGER.error(ExceptionUtils.parseException(exception));
 			throw new VidGeneratorServiceException(VIDGeneratorErrorCode.INTERNAL_SERVER_ERROR.getErrorCode(),
@@ -129,6 +142,31 @@ public class VidServiceImpl implements VidService {
 					VIDGeneratorErrorCode.VID_NOT_AVAILABLE.getErrorMessage());
 		}
 		return vidFetchResponseDto;
+	}
+
+	/**
+	 * Selects one {@code AVAILABLE} VID with {@code SKIP LOCKED}, retrying so a row
+	 * locked by a fetch that later rolls back is not reported as pool exhaustion.
+	 *
+	 * @return locked pool entity, or {@code null} when none remain after retries
+	 */
+	private VidEntity lockAvailableVid() {
+		int attempts = Math.max(fetchRetryAttempts, 1);
+		for (int attempt = 1; attempt <= attempts; attempt++) {
+			VidEntity entity = vidRepository.findFirstByStatus(VidLifecycleStatus.AVAILABLE);
+			if (entity != null) {
+				return entity;
+			}
+			if (attempt < attempts && fetchRetryBackoffMs > 0) {
+				try {
+					Thread.sleep(fetchRetryBackoffMs);
+				} catch (InterruptedException interrupted) {
+					Thread.currentThread().interrupt();
+					return null;
+				}
+			}
+		}
+		return null;
 	}
 
 	/**
@@ -283,7 +321,13 @@ public class VidServiceImpl implements VidService {
 	 */
 	private List<VidAssignedEntity> convertVidEntitiesToVidAssignedEntity(List<VidEntity> vidEntities) {
 		return vidEntities.stream()
-				.map(VidAssignedEntity::new)
+				.map(entity -> {
+					VidAssignedEntity assigned = new VidAssignedEntity(entity);
+					if (assigned.getIsDeleted() == null) {
+						assigned.setIsDeleted(false);
+					}
+					return assigned;
+				})
 				.collect(Collectors.toList());
 	}
 }

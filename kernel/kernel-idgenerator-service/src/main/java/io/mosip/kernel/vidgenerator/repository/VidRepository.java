@@ -17,9 +17,15 @@ public interface VidRepository extends JpaRepository<VidEntity, String> {
 
 	/**
 	 * Locks and returns one VID with the given status for issue.
+	 * <p>
+	 * {@code FOR UPDATE SKIP LOCKED} lets concurrent replicas skip rows already
+	 * locked in another transaction. {@code null} means no unlocked row was
+	 * visible; {@link io.mosip.kernel.vidgenerator.service.impl.VidServiceImpl#fetchVid}
+	 * retries before treating that as pool exhaustion.
+	 * </p>
 	 *
 	 * @param status lifecycle status such as {@code AVAILABLE}
-	 * @return matching entity, or {@code null} when none remain
+	 * @return matching entity, or {@code null} when none remain unlocked
 	 */
 	@Query(value = "select v.vid,v.vid_status,v.expiry_dtimes,v.cr_by, v.cr_dtimes, v.del_dtimes, v.is_deleted, v.upd_by, v.upd_dtimes from kernel.vid v where v.vid_status=? limit 1 FOR UPDATE SKIP LOCKED", nativeQuery = true)
 	VidEntity findFirstByStatus(String status);

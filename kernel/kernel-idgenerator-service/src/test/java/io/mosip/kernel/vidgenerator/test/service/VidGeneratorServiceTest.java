@@ -215,6 +215,15 @@ public class VidGeneratorServiceTest {
 	}
 
 	@Test
+	public void fetchVidRetriesAfterSkipLockedMiss() {
+		Mockito.when(vidRepository.findFirstByStatus(VidLifecycleStatus.AVAILABLE))
+				.thenReturn(null, availableEntityWithExpiry);
+		Mockito.when(authHandler.getContextUser(routingContext)).thenReturn(TEST_USER);
+		vidService.fetchVid(null, routingContext);
+		Mockito.verify(vidRepository, Mockito.times(2)).findFirstByStatus(VidLifecycleStatus.AVAILABLE);
+	}
+
+	@Test
 	public void fetchVidCountDataAccessExceptionTest() {
 		Mockito.when(vidRepository.countByStatusAndIsDeletedFalseLimited(VidLifecycleStatus.AVAILABLE, 5L))
 				.thenThrow(new DataRetrievalFailureException("DataBase error occur"));

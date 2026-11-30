@@ -75,17 +75,30 @@ public class UinServiceImpl implements UinService {
 	private int pageSize;
 
 	/**
+	 * Times to call {@code findFirstByStatus} when SKIP LOCKED returns no row
+	 * ({@code mosip.kernel.uin.fetch-retry-attempts}).
+	 */
+	@Value("${mosip.kernel.uin.fetch-retry-attempts:3}")
+	private int fetchRetryAttempts;
+
+	/**
+	 * Pause between SKIP LOCKED retries ({@code mosip.kernel.uin.fetch-retry-backoff-ms}).
+	 */
+	@Value("${mosip.kernel.uin.fetch-retry-backoff-ms:50}")
+	private long fetchRetryBackoffMs;
+
+	/**
 	 * Marks one {@code UNUSED} UIN as {@code ISSUED} and returns it.
 	 *
 	 * @param routingContext Vert.x routing context of the fetch request
 	 * @return issued UIN
-	 * @throws UinNotFoundException when no unused UIN remains
+	 * @throws UinNotFoundException when no unused UIN remains after retries
 	 */
 	@Transactional
 	@Override
 	public UinResponseDto getUin(RoutingContext routingContext) {
 		UinResponseDto uinResponseDto = new UinResponseDto();
-		UinEntity uinBean = uinRepository.findFirstByStatus(UinGeneratorConstant.UNUSED);
+		UinEntity uinBean = lockUnusedUin();
 		if (uinBean != null) {
 			uinRepository.updateStatus(UinGeneratorConstant.ISSUED, authHandler.getContextUser(routingContext),
 					DateUtils.getUTCCurrentDateTime(), uinBean.getUin());
@@ -95,6 +108,31 @@ public class UinServiceImpl implements UinService {
 					UinGeneratorErrorCode.UIN_NOT_FOUND.getErrorMessage());
 		}
 		return uinResponseDto;
+	}
+
+	/**
+	 * Selects one {@code UNUSED} UIN with {@code SKIP LOCKED}, retrying so a row
+	 * locked by a fetch that later rolls back is not reported as pool exhaustion.
+	 *
+	 * @return locked pool entity, or {@code null} when none remain after retries
+	 */
+	private UinEntity lockUnusedUin() {
+		int attempts = Math.max(fetchRetryAttempts, 1);
+		for (int attempt = 1; attempt <= attempts; attempt++) {
+			UinEntity entity = uinRepository.findFirstByStatus(UinGeneratorConstant.UNUSED);
+			if (entity != null) {
+				return entity;
+			}
+			if (attempt < attempts && fetchRetryBackoffMs > 0) {
+				try {
+					Thread.sleep(fetchRetryBackoffMs);
+				} catch (InterruptedException interrupted) {
+					Thread.currentThread().interrupt();
+					return null;
+				}
+			}
+		}
+		return null;
 	}
 
 	
