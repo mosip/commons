@@ -24,7 +24,9 @@ import io.vertx.core.logging.LoggerFactory;
  * Worker verticle that refills the VID pool when unused count is below threshold.
  * <p>
  * Consumes {@link EventType#CHECKPOOL} and {@link EventType#INITPOOL}; sends
- * {@link EventType#GENERATEPOOL}. On successful INITPOOL it deploys
+ * {@link EventType#GENERATEPOOL}. CHECKPOOL is debounced by
+ * {@code mosip.kernel.vid.pool-check-cooldown-ms} (default 30s) and skipped while
+ * generation is already running. On successful INITPOOL it deploys
  * {@link HttpServerVerticle}. Threshold is {@code mosip.kernel.vid.min-unused-threshold}.
  * </p>
  */
@@ -50,9 +52,15 @@ public class VidPoolCheckerVerticle extends AbstractVerticle {
 		this.vidService = this.context.getBean(VidService.class);
 		this.environment = this.context.getBean(Environment.class);
 		this.threshold = Objects.requireNonNullElse(environment.getProperty("mosip.kernel.vid.min-unused-threshold", Long.class), 0L);
+		this.poolCheckCooldownMs = Objects.requireNonNullElse(
+				environment.getProperty("mosip.kernel.vid.pool-check-cooldown-ms", Long.class), 30000L);
 	}
 
 	private AtomicBoolean locked = new AtomicBoolean(false);
+
+	private final long poolCheckCooldownMs;
+
+	private volatile long lastPoolCheckMillis;
 
 	/**
 	 * Registers CHECKPOOL and INITPOOL event-bus consumers.
@@ -66,9 +74,18 @@ public class VidPoolCheckerVerticle extends AbstractVerticle {
 		DeliveryOptions deliveryOptions = new DeliveryOptions();
 		deliveryOptions.setSendTimeout(environment.getProperty("mosip.kernel.vid.pool-population-timeout", Long.class));
 		checkPoolConsumer.handler(handler -> {
+			if (locked.get()) {
+				LOGGER.info("locked generation");
+				return;
+			}
+			long now = System.currentTimeMillis();
+			if (now - lastPoolCheckMillis < poolCheckCooldownMs) {
+				return;
+			}
+			lastPoolCheckMillis = now;
 			long noOfFreeVids = vidService.fetchVidCount(VidLifecycleStatus.AVAILABLE);
 			LOGGER.info("no of vid free present are {}", noOfFreeVids);
-			if (noOfFreeVids < threshold && !locked.get()) {
+			if (noOfFreeVids < threshold) {
 				locked.set(true);
 				eventBus.send(EventType.GENERATEPOOL, noOfFreeVids, deliveryOptions, replyHandler -> {
 					if (replyHandler.succeeded()) {
@@ -81,7 +98,6 @@ public class VidPoolCheckerVerticle extends AbstractVerticle {
 				});
 			} else {
 				LOGGER.info("event type is send {} eventBus{}", handler.isSend(), eventBus);
-				LOGGER.info("locked generation");
 			}
 		});
 

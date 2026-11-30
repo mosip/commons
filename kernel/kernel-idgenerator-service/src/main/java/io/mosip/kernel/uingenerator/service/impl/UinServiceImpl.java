@@ -23,6 +23,7 @@ import io.mosip.kernel.uingenerator.entity.UinEntityAssigned;
 import io.mosip.kernel.uingenerator.exception.UinNotFoundException;
 import io.mosip.kernel.uingenerator.exception.UinNotIssuedException;
 import io.mosip.kernel.uingenerator.exception.UinStatusNotFoundException;
+import io.mosip.kernel.idgenerator.lock.ClusterJobLock;
 import io.mosip.kernel.uingenerator.repository.UinRepository;
 import io.mosip.kernel.uingenerator.repository.UinRepositoryAssigned;
 import io.mosip.kernel.uingenerator.service.UinService;
@@ -63,6 +64,9 @@ public class UinServiceImpl implements UinService {
 	
 	@Autowired
 	private VertxAuthenticationProvider authHandler;
+
+	@Autowired
+	private ClusterJobLock clusterJobLock;
 	
 	/**
 	 * Page size for assigned-UIN transfer ({@code mosip.kernel.uin.page.size}).
@@ -141,6 +145,9 @@ public class UinServiceImpl implements UinService {
 	@Transactional(transactionManager = "transactionManager")
 	@Override
 	public void transferUin() {
+		if (!clusterJobLock.tryAcquire(ClusterJobLock.UIN_TRANSFER)) {
+			return;
+		}
 		List<UinEntity> uinEntities=uinRepository.findByStatus(UinGeneratorConstant.ISSUED, pageSize);
 		List<UinEntityAssigned> uinEntitiesAssined = convertUinEntitiesListToUinEntitiesAssignedList(uinEntities);
 		uinRepositoryAssigned.saveAll(uinEntitiesAssined);

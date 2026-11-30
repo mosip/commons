@@ -37,7 +37,7 @@ public interface UinRepository extends JpaRepository<UinEntity, String> {
 	 * 
 	 * @return an unused uin
 	 */
-	@Query(value = "select uu.uin, uu.cr_by, uu.cr_dtimes, uu.del_dtimes, uu.is_deleted, uu.upd_by, uu.upd_dtimes, uu.uin_status from kernel.uin uu where uu.uin_status=? limit 1 FOR UPDATE", nativeQuery = true)
+	@Query(value = "select uu.uin, uu.cr_by, uu.cr_dtimes, uu.del_dtimes, uu.is_deleted, uu.upd_by, uu.upd_dtimes, uu.uin_status from kernel.uin uu where uu.uin_status=? limit 1 FOR UPDATE SKIP LOCKED", nativeQuery = true)
 	public UinEntity findFirstByStatus(String status);
 
 	/**
@@ -79,4 +79,15 @@ public interface UinRepository extends JpaRepository<UinEntity, String> {
 	 * @return row count
 	 */
 	long countByStatusAndIsDeletedFalse(String status);
+
+	/**
+	 * Counts at most {@code limit} rows in {@code status} so pool checks do not
+	 * {@code COUNT(*)} the full unused table.
+	 *
+	 * @param status lifecycle status
+	 * @param limit  maximum rows to count (typically the unused threshold)
+	 * @return {@code min(actual count, limit)}
+	 */
+	@Query(value = "SELECT COUNT(*) FROM (SELECT 1 FROM kernel.uin uu WHERE uu.uin_status = :status LIMIT :limit) t", nativeQuery = true)
+	long countByStatusLimited(@Param("status") String status, @Param("limit") long limit);
 }

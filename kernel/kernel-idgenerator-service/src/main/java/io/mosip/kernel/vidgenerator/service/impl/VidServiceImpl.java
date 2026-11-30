@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import io.mosip.kernel.core.authmanager.authadapter.spi.VertxAuthenticationProvider;
 import io.mosip.kernel.core.util.DateUtils;
+import io.mosip.kernel.idgenerator.lock.ClusterJobLock;
 import io.mosip.kernel.vidgenerator.constant.VIDGeneratorErrorCode;
 import io.mosip.kernel.vidgenerator.constant.VidLifecycleStatus;
 import io.mosip.kernel.vidgenerator.dto.VidFetchResponseDto;
@@ -43,6 +44,18 @@ public class VidServiceImpl implements VidService {
 	private long timeToRelaseAfterExpiry;
 
 	/**
+	 * Unused-VID count that triggers refill ({@code mosip.kernel.vid.min-unused-threshold}).
+	 */
+	@Value("${mosip.kernel.vid.min-unused-threshold:0}")
+	private long minUnusedThreshold;
+
+	/**
+	 * Page size for assigned-VID isolation ({@code mosip.kernel.vid.page.size}).
+	 */
+	@Value("${mosip.kernel.vid.page.size:50000}")
+	private int pageSize;
+
+	/**
 	 * Unused VID pool.
 	 */
 	@Autowired
@@ -65,6 +78,9 @@ public class VidServiceImpl implements VidService {
 	 */
 	@Autowired
 	private VertxAuthenticationProvider authHandler;
+
+	@Autowired
+	private ClusterJobLock clusterJobLock;
 
 	/**
 	 * Marks one unused VID as assigned and optionally sets {@code vidExpiry}.
@@ -116,16 +132,17 @@ public class VidServiceImpl implements VidService {
 	}
 
 	/**
-	 * Counts unused or assigned VIDs; returns {@code 0} when the query throws.
+	 * Counts unused VIDs up to {@code mosip.kernel.vid.min-unused-threshold}.
 	 *
 	 * @param status lifecycle status
-	 * @return row count
+	 * @return {@code min(actual count, threshold)}, or {@code 0} when the query throws
 	 */
 	@Override
 	public long fetchVidCount(String status) {
 		long vidCount = 0;
+		long cap = minUnusedThreshold > 0 ? minUnusedThreshold : 1L;
 		try {
-			vidCount = vidRepository.countByStatusAndIsDeletedFalse(status);
+			vidCount = vidRepository.countByStatusAndIsDeletedFalseLimited(status, cap);
 		} catch (DataAccessException exception) {
 			LOGGER.error(ExceptionUtils.parseException(exception));
 		} catch (Exception exception) {
@@ -139,7 +156,11 @@ public class VidServiceImpl implements VidService {
 	 * Expires assigned VIDs past {@code vid_expiry} and deletes those past the release window.
 	 */
 	@Override
+	@Transactional(transactionManager = "transactionManager")
 	public void expireAndRelease() {
+		if (!clusterJobLock.tryAcquire(ClusterJobLock.VID_EXPIRY)) {
+			return;
+		}
 		try {
 			expireEligibleVids();
 			releaseEligibleVids();
@@ -243,7 +264,11 @@ public class VidServiceImpl implements VidService {
 	@Transactional(transactionManager = "transactionManager")
 	@Override
 	public void isolateAssignedVids() {
-		List<VidEntity> vidEntities = vidRepository.findByStatusAndIsDeletedFalse(VidLifecycleStatus.ASSIGNED);
+		if (!clusterJobLock.tryAcquire(ClusterJobLock.VID_ISOLATE)) {
+			return;
+		}
+		List<VidEntity> vidEntities = vidRepository.findByStatusAndIsDeletedFalse(VidLifecycleStatus.ASSIGNED,
+				pageSize);
 		LOGGER.info("isolateAssignedVids called for entity count {} ", vidEntities.size());
 		List<VidAssignedEntity> vidEntitiesAssined = convertVidEntitiesToVidAssignedEntity(vidEntities);
 		vidAssignedRepository.saveAll(vidEntitiesAssined);

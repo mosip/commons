@@ -21,7 +21,7 @@ public interface VidRepository extends JpaRepository<VidEntity, String> {
 	 * @param status lifecycle status such as {@code AVAILABLE}
 	 * @return matching entity, or {@code null} when none remain
 	 */
-	@Query(value = "select v.vid,v.vid_status,v.expiry_dtimes,v.cr_by, v.cr_dtimes, v.del_dtimes, v.is_deleted, v.upd_by, v.upd_dtimes from kernel.vid v where v.vid_status=? limit 1 FOR UPDATE", nativeQuery = true)
+	@Query(value = "select v.vid,v.vid_status,v.expiry_dtimes,v.cr_by, v.cr_dtimes, v.del_dtimes, v.is_deleted, v.upd_by, v.upd_dtimes from kernel.vid v where v.vid_status=? limit 1 FOR UPDATE SKIP LOCKED", nativeQuery = true)
 	VidEntity findFirstByStatus(String status);
 
 	/**
@@ -39,6 +39,27 @@ public interface VidRepository extends JpaRepository<VidEntity, String> {
 	 * @return matching entities
 	 */
 	List<VidEntity> findByStatusAndIsDeletedFalse(String status);
+
+	/**
+	 * Counts at most {@code limit} non-deleted VIDs in {@code status} so pool checks
+	 * do not {@code COUNT(*)} the full unused table.
+	 *
+	 * @param status lifecycle status
+	 * @param limit  maximum rows to count (typically the unused threshold)
+	 * @return {@code min(actual count, limit)}
+	 */
+	@Query(value = "SELECT COUNT(*) FROM (SELECT 1 FROM kernel.vid v WHERE v.vid_status = :status AND (v.is_deleted = false OR v.is_deleted IS NULL) LIMIT :limit) t", nativeQuery = true)
+	long countByStatusAndIsDeletedFalseLimited(@Param("status") String status, @Param("limit") long limit);
+
+	/**
+	 * Returns up to {@code pageSize} non-deleted VIDs in {@code status} for isolation.
+	 *
+	 * @param status   lifecycle status
+	 * @param pageSize maximum rows
+	 * @return matching entities
+	 */
+	@Query(value = "select v.vid,v.vid_status,v.expiry_dtimes,v.cr_by, v.cr_dtimes, v.del_dtimes, v.is_deleted, v.upd_by, v.upd_dtimes from kernel.vid v where v.vid_status=:status AND (v.is_deleted = false OR v.is_deleted IS NULL) LIMIT :pageSize", nativeQuery = true)
+	List<VidEntity> findByStatusAndIsDeletedFalse(@Param("status") String status, @Param("pageSize") int pageSize);
 
 	/**
 	 * Updates lifecycle status and audit columns for {@code vid}.
