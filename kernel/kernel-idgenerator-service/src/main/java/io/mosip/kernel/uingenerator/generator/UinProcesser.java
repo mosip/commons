@@ -47,13 +47,14 @@ public class UinProcesser {
 
 	/**
 	 * Returns whether unused UIN count is below {@code mosip.kernel.uin.min-unused-threshold}.
+	 * Counts at most {@code threshold} rows so assignment is not blocked by a full-table
+	 * {@code COUNT(*)}.
 	 *
 	 * @return {@code true} when generation should run
 	 */
 	public boolean shouldGenerateUins() {
-		// LOGGER.info("Uin threshold is {}", thresholdUinCount);
-		long freeUinsCount = uinRepository.countByStatus(UinGeneratorConstant.UNUSED);
-		// LOGGER.info("Number of free UINs in database is {}", freeUinsCount);
+		long cap = thresholdUinCount > 0 ? thresholdUinCount : 1L;
+		long freeUinsCount = uinRepository.countByStatusLimited(UinGeneratorConstant.UNUSED, cap);
 		return freeUinsCount < thresholdUinCount;
 	}
 
@@ -61,7 +62,8 @@ public class UinProcesser {
 	 * Generates enough unused UINs to reach {@code mosip.kernel.uin.uins-to-generate}.
 	 */
 	public void generateUins() {
-		long noOfUnUsedUins = uinRepository.countByStatusAndIsDeletedFalse(UinGeneratorConstant.UNUSED);
+		long cap = uinsCount > 0 ? uinsCount : 1L;
+		long noOfUnUsedUins = uinRepository.countByStatusLimited(UinGeneratorConstant.UNUSED, cap);
 		uinGeneratorImpl.generateId(uinsCount <= noOfUnUsedUins ? 0 : uinsCount - noOfUnUsedUins);
 	}
 

@@ -23,10 +23,12 @@ public interface VidService {
 	VidFetchResponseDto fetchVid(LocalDateTime expiry, RoutingContext routingContext);
 
 	/**
-	 * Counts non-deleted VIDs in {@code status}.
+	 * Counts unused VIDs in {@code status}, stopping at
+	 * {@code mosip.kernel.vid.min-unused-threshold} so assignment is not blocked by
+	 * a full-table {@code COUNT(*)}.
 	 *
 	 * @param status lifecycle status such as {@code AVAILABLE}
-	 * @return row count, or {@code 0} when the query fails
+	 * @return {@code min(actual count, threshold)}, or {@code 0} when the query fails
 	 */
 	long fetchVidCount(String status);
 

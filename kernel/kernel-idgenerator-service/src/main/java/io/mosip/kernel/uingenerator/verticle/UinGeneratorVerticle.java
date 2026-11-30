@@ -52,8 +52,8 @@ public class UinGeneratorVerticle extends AbstractVerticle {
 	@Override
 	public void start() {
 		vertx.eventBus().consumer(UinGeneratorConstant.UIN_GENERATOR_ADDRESS, receivedMessage -> {
-			if (receivedMessage.body().equals(UinGeneratorConstant.GENERATE_UIN) && uinProcesser.shouldGenerateUins()
-					&& !locked.get()) {
+			if (receivedMessage.body().equals(UinGeneratorConstant.GENERATE_UIN) && !locked.get()
+					&& uinProcesser.shouldGenerateUins()) {
 				vertx.executeBlocking(future -> {
 					locked.set(true);
 					uinProcesser.generateUins();

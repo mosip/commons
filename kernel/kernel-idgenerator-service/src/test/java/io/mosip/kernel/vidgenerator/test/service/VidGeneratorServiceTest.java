@@ -215,23 +215,33 @@ public class VidGeneratorServiceTest {
 	}
 
 	@Test
+	public void fetchVidRetriesAfterSkipLockedMiss() {
+		Mockito.when(vidRepository.findFirstByStatus(VidLifecycleStatus.AVAILABLE))
+				.thenReturn(null, availableEntityWithExpiry);
+		Mockito.when(authHandler.getContextUser(routingContext)).thenReturn(TEST_USER);
+		vidService.fetchVid(null, routingContext);
+		Mockito.verify(vidRepository, Mockito.times(2)).findFirstByStatus(VidLifecycleStatus.AVAILABLE);
+	}
+
+	@Test
 	public void fetchVidCountDataAccessExceptionTest() {
-		Mockito.when(vidRepository.countByStatusAndIsDeletedFalse(VidLifecycleStatus.AVAILABLE))
+		Mockito.when(vidRepository.countByStatusAndIsDeletedFalseLimited(VidLifecycleStatus.AVAILABLE, 5L))
 				.thenThrow(new DataRetrievalFailureException("DataBase error occur"));
 		vidService.fetchVidCount(VidLifecycleStatus.AVAILABLE);
 	}
 
 	@Test
 	public void fetchVidCountsExceptionTest() {
-		Mockito.when(vidRepository.countByStatusAndIsDeletedFalse(VidLifecycleStatus.AVAILABLE))
+		Mockito.when(vidRepository.countByStatusAndIsDeletedFalseLimited(VidLifecycleStatus.AVAILABLE, 5L))
 				.thenThrow(new RuntimeException("DataBase error occur"));
 		vidService.fetchVidCount(VidLifecycleStatus.AVAILABLE);
 	}
 
 	@Test
 	public void fetchVidCountTest() {
-		Mockito.when(vidRepository.countByStatusAndIsDeletedFalse(VidLifecycleStatus.AVAILABLE)).thenReturn(200000L);
-		assertThat(vidService.fetchVidCount(VidLifecycleStatus.AVAILABLE), is(200000L));
+		Mockito.when(vidRepository.countByStatusAndIsDeletedFalseLimited(VidLifecycleStatus.AVAILABLE, 5L))
+				.thenReturn(5L);
+		assertThat(vidService.fetchVidCount(VidLifecycleStatus.AVAILABLE), is(5L));
 	}
 
 	@Test
@@ -329,8 +339,8 @@ public class VidGeneratorServiceTest {
 			Stream.of(nonExpiredButAssignedStatusEntities, expiredButAssignedStatusEntities)
 				.flatMap(Collection::stream)
 				.collect(Collectors.toList());
-		Mockito.when(vidRepository.findByStatusAndIsDeletedFalse(VidLifecycleStatus.ASSIGNED))
-			.thenReturn(validTranserEntities);
+		Mockito.when(vidRepository.findByStatusAndIsDeletedFalse(Mockito.eq(VidLifecycleStatus.ASSIGNED),
+				Mockito.anyInt())).thenReturn(validTranserEntities);
 		Mockito.when(vidAssignedRepository.saveAll(vidAssignedEntityListCaptor.capture()))
 			.thenAnswer(i -> StreamSupport.stream((
 				(List<VidAssignedEntity>) i.getArguments()[0]).spliterator(), false)
