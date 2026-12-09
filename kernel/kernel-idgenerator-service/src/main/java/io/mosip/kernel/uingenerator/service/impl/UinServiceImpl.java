@@ -3,7 +3,6 @@
  */
 package io.mosip.kernel.uingenerator.service.impl;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -27,14 +26,14 @@ import io.mosip.kernel.idgenerator.lock.ClusterJobLock;
 import io.mosip.kernel.uingenerator.repository.UinRepository;
 import io.mosip.kernel.uingenerator.repository.UinRepositoryAssigned;
 import io.mosip.kernel.uingenerator.service.UinService;
-import io.mosip.kernel.uingenerator.util.UINMetaDataUtil;
 import io.vertx.core.logging.Logger;
 import io.vertx.core.logging.LoggerFactory;
 import io.vertx.ext.web.RoutingContext;
 import org.springframework.beans.factory.annotation.Value;
 
 /**
- * Issues unused UINs, updates status, and transfers assigned rows to {@code uin_assigned}.
+ * Issues unused UINs, updates status with a compare-and-set from {@code ISSUED},
+ * and transfers {@code ASSIGNED} rows to {@code uin_assigned}.
  *
  * @author Dharmesh Khandelwal
  * @author Megha Tanga
@@ -56,12 +55,6 @@ public class UinServiceImpl implements UinService {
 	@Autowired
 	private UinRepositoryAssigned uinRepositoryAssigned;
 
-	/**
-	 * instance of {@link UINMetaDataUtil}
-	 */
-	@Autowired
-	private UINMetaDataUtil metaDataUtil;
-	
 	@Autowired
 	private VertxAuthenticationProvider authHandler;
 
@@ -148,38 +141,42 @@ public class UinServiceImpl implements UinService {
 	 * @throws UinNotIssuedException      when the UIN is not {@code ISSUED}
 	 * @throws UinStatusNotFoundException when the target status is invalid
 	 */
+	@Transactional
 	@Override
 	public UinStatusUpdateReponseDto updateUinStatus(UinEntity uinAck, RoutingContext routingContext) {
 		UinStatusUpdateReponseDto uinResponseDto = new UinStatusUpdateReponseDto();
 		UinEntity existingUin = uinRepository.findByUin(uinAck.getUin());
-		if (existingUin != null) {
-			if (UinGeneratorConstant.ISSUED.equals(existingUin.getStatus())) {
-				metaDataUtil.setUpdateMetaData(existingUin, routingContext);
-				if (UinGeneratorConstant.ASSIGNED.equals(uinAck.getStatus())) {
-					existingUin.setStatus(UinGeneratorConstant.ASSIGNED);
-					uinRepository.save(existingUin);
-				} else if (UinGeneratorConstant.UNASSIGNED.equals(uinAck.getStatus())) {
-					existingUin.setStatus(UinGeneratorConstant.UNUSED);
-					uinRepository.save(existingUin);
-				} else {
-					throw new UinStatusNotFoundException(UinGeneratorErrorCode.UIN_STATUS_NOT_FOUND.getErrorCode(),
-							UinGeneratorErrorCode.UIN_STATUS_NOT_FOUND.getErrorMessage());
-				}
-			} else {
-				throw new UinNotIssuedException(UinGeneratorErrorCode.UIN_NOT_ISSUED.getErrorCode(),
-						UinGeneratorErrorCode.UIN_NOT_ISSUED.getErrorMessage());
-			}
-		} else {
+		if (existingUin == null) {
 			throw new UinNotFoundException(UinGeneratorErrorCode.UIN_NOT_FOUND.getErrorCode(),
 					UinGeneratorErrorCode.UIN_NOT_FOUND.getErrorMessage());
 		}
+		if (!UinGeneratorConstant.ISSUED.equals(existingUin.getStatus())) {
+			throw new UinNotIssuedException(UinGeneratorErrorCode.UIN_NOT_ISSUED.getErrorCode(),
+					UinGeneratorErrorCode.UIN_NOT_ISSUED.getErrorMessage());
+		}
+		String nextStatus;
+		if (UinGeneratorConstant.ASSIGNED.equals(uinAck.getStatus())) {
+			nextStatus = UinGeneratorConstant.ASSIGNED;
+		} else if (UinGeneratorConstant.UNASSIGNED.equals(uinAck.getStatus())) {
+			nextStatus = UinGeneratorConstant.UNUSED;
+		} else {
+			throw new UinStatusNotFoundException(UinGeneratorErrorCode.UIN_STATUS_NOT_FOUND.getErrorCode(),
+					UinGeneratorErrorCode.UIN_STATUS_NOT_FOUND.getErrorMessage());
+		}
+		int updated = uinRepository.updateStatusIfIssued(nextStatus, authHandler.getContextUser(routingContext),
+				DateUtils.getUTCCurrentDateTime(), existingUin.getUin());
+		if (updated == 0) {
+			throw new UinNotIssuedException(UinGeneratorErrorCode.UIN_NOT_ISSUED.getErrorCode(),
+					UinGeneratorErrorCode.UIN_NOT_ISSUED.getErrorMessage());
+		}
+		existingUin.setStatus(nextStatus);
 		uinResponseDto.setUin(existingUin.getUin());
 		uinResponseDto.setStatus(existingUin.getStatus());
 		return uinResponseDto;
 	}
 
 	/**
-	 * Copies {@code ISSUED} rows to {@code uin_assigned} and deletes them from {@code uin}.
+	 * Copies {@code ASSIGNED} rows to {@code uin_assigned} and deletes them from {@code uin}.
 	 */
 	@Transactional(transactionManager = "transactionManager")
 	@Override
@@ -187,7 +184,7 @@ public class UinServiceImpl implements UinService {
 		if (!clusterJobLock.tryAcquire(ClusterJobLock.UIN_TRANSFER)) {
 			return;
 		}
-		List<UinEntity> uinEntities=uinRepository.findByStatus(UinGeneratorConstant.ISSUED, pageSize);
+		List<UinEntity> uinEntities=uinRepository.findByStatus(UinGeneratorConstant.ASSIGNED, pageSize);
 		List<UinEntityAssigned> uinEntitiesAssined = convertUinEntitiesListToUinEntitiesAssignedList(uinEntities);
 		uinRepositoryAssigned.saveAll(uinEntitiesAssined);
 	    uinRepository.deleteAll(uinEntities);

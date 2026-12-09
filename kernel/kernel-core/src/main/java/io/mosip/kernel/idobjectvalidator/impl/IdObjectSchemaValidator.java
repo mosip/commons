@@ -168,9 +168,7 @@ public class IdObjectSchemaValidator implements IdObjectValidator {
 							buildErrorMessages(identityJson, errorList, errorReport, INVALID_INPUT_PARAMETER, UNWANTED,
 									null);
 						}
-						if (errorReport.hasNonNull(KEYWORD)
-								&& (errorReport.get(KEYWORD).asText().contentEquals(VALIDATORS)
-										|| errorReport.get(KEYWORD).asText().contentEquals(TYPE))) {
+						if (errorReport.hasNonNull(KEYWORD) && isReportedConstraint(errorReport.get(KEYWORD).asText())) {
 							buildErrorMessages(identityJson, errorList, errorReport, INVALID_INPUT_PARAMETER, KEYWORD,
 									null);
 						}
@@ -179,6 +177,28 @@ public class IdObjectSchemaValidator implements IdObjectValidator {
 			});
 		}
 		return errorList;
+	}
+
+	/**
+	 * Keywords that mean the value failed a schema constraint (not missing/extra
+	 * field). {@code additionalProperties} and {@code required} are mapped via
+	 * {@code unwanted}/{@code missing}.
+	 *
+	 * @param keyword fge report {@code keyword}
+	 * @return {@code true} when the value should be reported as invalid input
+	 */
+	private boolean isReportedConstraint(String keyword) {
+		return keyword.contentEquals(VALIDATORS) || keyword.contentEquals(TYPE)
+				|| keyword.contentEquals("pattern") || keyword.contentEquals("format")
+				|| keyword.contentEquals("enum") || keyword.contentEquals("const")
+				|| keyword.contentEquals("minLength") || keyword.contentEquals("maxLength")
+				|| keyword.contentEquals("minimum") || keyword.contentEquals("maximum")
+				|| keyword.contentEquals("exclusiveMinimum") || keyword.contentEquals("exclusiveMaximum")
+				|| keyword.contentEquals("multipleOf") || keyword.contentEquals("minItems")
+				|| keyword.contentEquals("maxItems") || keyword.contentEquals("uniqueItems")
+				|| keyword.contentEquals("minProperties") || keyword.contentEquals("maxProperties")
+				|| keyword.contentEquals("oneOf") || keyword.contentEquals("anyOf")
+				|| keyword.contentEquals("allOf") || keyword.contentEquals("not");
 	}
 
 	/**

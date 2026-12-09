@@ -32,4 +32,20 @@ public class FontPdfRendererBuilderTest {
 	public void getBuilder_initializesFontsWithoutError() throws IOException {
 		assertNotNull(FontPdfRendererBuilder.getBuilder("classpath:/pdf-generator/*.ttf"));
 	}
+
+	@Test
+	public void getBuilder_returnsANewBuilderEachCall() throws IOException {
+		assertTrue(FontPdfRendererBuilder.getBuilder("classpath:/pdf-generator/*.ttf")
+				!= FontPdfRendererBuilder.getBuilder("classpath:/pdf-generator/*.ttf"));
+	}
+
+	@Test
+	public void restrictedUriResolver_blocksRemoteAndFileUris() {
+		assertEquals(null, FontPdfRendererBuilder.RESTRICTED_URI_RESOLVER.resolveURI(null, "https://evil.example/x"));
+		assertEquals(null, FontPdfRendererBuilder.RESTRICTED_URI_RESOLVER.resolveURI(null, "http://evil.example/x"));
+		assertEquals(null, FontPdfRendererBuilder.RESTRICTED_URI_RESOLVER.resolveURI(null, "file:///etc/passwd"));
+		assertEquals("data:text/plain,ok",
+				FontPdfRendererBuilder.RESTRICTED_URI_RESOLVER.resolveURI(null, "data:text/plain,ok"));
+		assertEquals("#frag", FontPdfRendererBuilder.RESTRICTED_URI_RESOLVER.resolveURI(null, "#frag"));
+	}
 }

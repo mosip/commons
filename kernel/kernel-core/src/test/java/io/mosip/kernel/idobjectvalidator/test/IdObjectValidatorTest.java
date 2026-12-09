@@ -1,6 +1,7 @@
 package io.mosip.kernel.idobjectvalidator.test;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 import java.io.IOException;
 import java.util.Collections;
@@ -143,7 +144,8 @@ public class IdObjectValidatorTest {
 		try {
 			validator.validateIdObject(validSchemaJson, idObject);
 		} catch (IdObjectValidationFailedException e) {
-			assertEquals("Invalid input parameter - identity/IDSchemaVersion", e.getErrorTexts().get(0));			
+			assertTrue(e.getErrorTexts().stream()
+					.anyMatch(text -> text.contains("identity/IDSchemaVersion")));
 		}
 	}
 	
@@ -225,5 +227,19 @@ public class IdObjectValidatorTest {
 		} catch (IdObjectValidationFailedException e) {
 			assertEquals("Invalid input parameter - identity/UIN", e.getErrorTexts().get(0));			
 		}	
+	}
+
+	@Test
+	public void testMinLengthConstraintIsRejected() throws IOException, IdObjectIOException, InvalidIdSchemaException {
+		String schema = "{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"type\":\"object\","
+				+ "\"properties\":{\"identity\":{\"type\":\"object\",\"properties\":{"
+				+ "\"phone\":{\"type\":\"string\",\"minLength\":10,\"pattern\":\"^[0-9]+$\"}}}}}";
+		JsonNode idObject = JsonLoader.fromString("{\"identity\":{\"phone\":\"12\"}}");
+		try {
+			validator.validateIdObject(schema, idObject);
+			throw new AssertionError("expected minLength to fail validation");
+		} catch (IdObjectValidationFailedException e) {
+			assertEquals("Invalid input parameter - identity/phone", e.getErrorTexts().get(0));
+		}
 	}
 }

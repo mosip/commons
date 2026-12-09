@@ -120,13 +120,10 @@ public class VidServiceImpl implements VidService {
 					exception.getMessage(), exception.getCause());
 		}
 		if (vidEntity != null) {
-			if (vidExpiry != null) {
-				vidEntity.setVidExpiry(vidExpiry);
-			}
 			vidFetchResponseDto.setVid(vidEntity.getVid());
 			try {
 				vidRepository.updateVid(VidLifecycleStatus.ASSIGNED, authHandler.getContextUser(routingContext),
-						DateUtils.getUTCCurrentDateTime(), vidEntity.getVid());
+						DateUtils.getUTCCurrentDateTime(), vidExpiry, vidEntity.getVid());
 			} catch (DataAccessException exception) {
 				LOGGER.error(ExceptionUtils.parseException(exception));
 				throw new VidGeneratorServiceException(VIDGeneratorErrorCode.INTERNAL_SERVER_ERROR.getErrorCode(),

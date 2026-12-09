@@ -80,8 +80,9 @@ public class PDFGeneratorImpl implements PDFGenerator {
 	/**
 	 * Renders HTML from {@code is} to a PDF {@link OutputStream}.
 	 * <p>
-	 * HTML is normalized to well-formed XHTML via Jsoup, then drawn with
-	 * OpenHTMLToPDF using fonts from {@link #ttfFilePath}.
+	 * HTML is normalized to well-formed XHTML via Jsoup, then drawn with a
+	 * per-call OpenHTMLToPDF builder (fonts from {@link #ttfFilePath}). Remote
+	 * resource URIs in the HTML are not fetched.
 	 * </p>
 	 *
 	 * @param is HTML input; must be non-null and non-empty
