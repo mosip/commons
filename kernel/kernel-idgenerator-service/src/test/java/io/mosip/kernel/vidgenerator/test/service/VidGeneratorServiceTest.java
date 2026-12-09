@@ -189,7 +189,7 @@ public class VidGeneratorServiceTest {
 	public void fetchVidUpdateDataAccessTest() {
 		Mockito.when(vidRepository.findFirstByStatus(VidLifecycleStatus.AVAILABLE)).thenReturn(availableEntity);
 		Mockito.doThrow(new DataRetrievalFailureException("DataBase error occur")).when(vidRepository).updateVid(
-				Mockito.eq(VidLifecycleStatus.ASSIGNED), Mockito.anyString(), Mockito.any(),
+				Mockito.eq(VidLifecycleStatus.ASSIGNED), Mockito.anyString(), Mockito.any(), Mockito.any(),
 				Mockito.eq(availableEntity.getVid()));
 		Mockito.when(authHandler.getContextUser(routingContext)).thenReturn(TEST_USER);
 		vidService.fetchVid(null, routingContext);
@@ -199,7 +199,7 @@ public class VidGeneratorServiceTest {
 	public void fetchVidUpdateExceptionTest() {
 		Mockito.when(vidRepository.findFirstByStatus(VidLifecycleStatus.AVAILABLE)).thenReturn(availableEntity);
 		Mockito.doThrow(new RuntimeException("DataBase error occur")).when(vidRepository).updateVid(
-				Mockito.eq(VidLifecycleStatus.ASSIGNED), Mockito.anyString(), Mockito.any(),
+				Mockito.eq(VidLifecycleStatus.ASSIGNED), Mockito.anyString(), Mockito.any(), Mockito.any(),
 				Mockito.eq(availableEntity.getVid()));
 		Mockito.when(authHandler.getContextUser(routingContext)).thenReturn(TEST_USER);
 		vidService.fetchVid(null, routingContext);
@@ -209,9 +209,11 @@ public class VidGeneratorServiceTest {
 	public void fetchVidTest() {
 		Mockito.when(vidRepository.findFirstByStatus(VidLifecycleStatus.AVAILABLE))
 				.thenReturn(availableEntityWithExpiry);
-		Mockito.when(vidRepository.save(Mockito.any())).thenReturn(availableEntityWithExpiry);
 		Mockito.when(authHandler.getContextUser(routingContext)).thenReturn(TEST_USER);
-		vidService.fetchVid(DateUtils.getUTCCurrentDateTime().plusMonths(20), routingContext);
+		java.time.LocalDateTime expiry = DateUtils.getUTCCurrentDateTime().plusMonths(20);
+		vidService.fetchVid(expiry, routingContext);
+		Mockito.verify(vidRepository).updateVid(Mockito.eq(VidLifecycleStatus.ASSIGNED), Mockito.anyString(),
+				Mockito.any(), Mockito.eq(expiry), Mockito.eq(availableEntityWithExpiry.getVid()));
 	}
 
 	@Test

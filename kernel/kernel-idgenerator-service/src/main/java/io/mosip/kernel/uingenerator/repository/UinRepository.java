@@ -77,6 +77,21 @@ public interface UinRepository extends JpaRepository<UinEntity, String> {
 	@Query(value = "UPDATE kernel.uin SET uin_status=:status, upd_by=:contextUser, upd_dtimes=:uptimes where uin=:uin", nativeQuery = true)
 	public void updateStatus(@Param("status") String status, @Param("contextUser") String contextUser,
 			@Param("uptimes") LocalDateTime uptimes, @Param("uin") String uin);
+
+	/**
+	 * Sets status only when the row is still {@code ISSUED}, so concurrent assign
+	 * and release cannot both succeed.
+	 *
+	 * @param status      {@code ASSIGNED} or {@code UNUSED}
+	 * @param contextUser updated-by user
+	 * @param uptimes     update timestamp
+	 * @param uin         identifier to update
+	 * @return {@code 1} when the row was still {@code ISSUED}, otherwise {@code 0}
+	 */
+	@Modifying
+	@Query(value = "UPDATE kernel.uin SET uin_status=:status, upd_by=:contextUser, upd_dtimes=:uptimes where uin=:uin AND uin_status='ISSUED'", nativeQuery = true)
+	int updateStatusIfIssued(@Param("status") String status, @Param("contextUser") String contextUser,
+			@Param("uptimes") LocalDateTime uptimes, @Param("uin") String uin);
 	
 	/**
 	 * Returns up to {@code pageSize} UINs in {@code status}.

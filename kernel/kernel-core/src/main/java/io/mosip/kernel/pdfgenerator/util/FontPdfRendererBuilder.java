@@ -1,4 +1,5 @@
 package io.mosip.kernel.pdfgenerator.util;
+import com.openhtmltopdf.extend.FSUriResolver;
 import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,16 +16,23 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.FileAttribute;
 import java.nio.file.attribute.PosixFilePermission;
 import java.nio.file.attribute.PosixFilePermissions;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
 /**
- * Singleton OpenHTMLToPDF {@link PdfRendererBuilder} with TTF fonts registered.
+ * OpenHTMLToPDF {@link PdfRendererBuilder} factory with TTF fonts registered.
  * <p>
- * {@link #getBuilder(String)} copies fonts from a classpath glob or filesystem
- * directory into an owner-restricted temp folder and registers each {@code .ttf}
- * with the builder.
+ * Fonts are copied once from a classpath glob or filesystem directory into an
+ * owner-restricted temp folder. Each {@link #getBuilder(String)} call returns a
+ * new builder: {@code PdfRendererBuilder} is one-render, one-thread. Remote
+ * HTML resources ({@code http}, {@code https}, {@code file}, {@code ftp}) are
+ * rejected; only {@code data:}, {@code about:blank}, and fragment identifiers
+ * are allowed.
  * </p>
  */
 public class FontPdfRendererBuilder {
@@ -33,58 +41,88 @@ public class FontPdfRendererBuilder {
 
     private static final String CLASS_PATH = "classpath";
 
-    private static PdfRendererBuilder builderInstance;
+    private static final Object FONT_LOCK = new Object();
+
+    private static volatile List<RegisteredFont> registeredFonts;
+
+    /**
+     * Allows only in-document fragments and embedded data URIs so HTML cannot
+     * fetch remote or local files during render.
+     */
+    static final FSUriResolver RESTRICTED_URI_RESOLVER = (baseUri, uri) -> {
+        if (uri == null || uri.isEmpty() || uri.startsWith("#")) {
+            return uri;
+        }
+        String lower = uri.trim().toLowerCase(Locale.ROOT);
+        if (lower.startsWith("data:") || lower.startsWith("about:blank")) {
+            return uri;
+        }
+        LOGGER.debug("Blocked PDF HTML resource URI scheme for {}", schemeOf(uri));
+        return null;
+    };
 
     /**
      * Prevents instantiation; use {@link #getBuilder(String)}.
      */
     private FontPdfRendererBuilder() {
-        // Private constructor to enforce singleton
+        // Private constructor to enforce factory use
     }
 
     /**
-     * Returns the process-wide builder, initializing fonts on first call.
+     * Returns a new builder with fonts registered. Font files are loaded on the
+     * first call.
      *
      * @param ttfFilePath classpath glob (contains {@code classpath}) or filesystem directory of {@code .ttf} files
-     * @return shared {@link PdfRendererBuilder}
+     * @return a builder for one render
      * @throws IOException if the temp font directory cannot be created
      */
-    public static synchronized PdfRendererBuilder getBuilder(String ttfFilePath) throws IOException {
-        if (builderInstance == null) {
-            PdfRendererBuilder builder = new PdfRendererBuilder();
-            initializeFonts(builder,ttfFilePath);
-            builderInstance = builder;
+    public static PdfRendererBuilder getBuilder(String ttfFilePath) throws IOException {
+        List<RegisteredFont> fonts = registeredFonts;
+        if (fonts == null) {
+            synchronized (FONT_LOCK) {
+                fonts = registeredFonts;
+                if (fonts == null) {
+                    fonts = loadFonts(ttfFilePath);
+                    registeredFonts = fonts;
+                }
+            }
         }
-        return builderInstance;
+        PdfRendererBuilder builder = new PdfRendererBuilder();
+        for (RegisteredFont font : fonts) {
+            builder.useFont(font.file, font.family);
+        }
+        builder.useUriResolver(RESTRICTED_URI_RESOLVER);
+        builder.useHttpStreamImplementation(url -> null);
+        return builder;
     }
 
     /**
-     * Copies TTF files from classpath or filesystem into {@code tempFontDir} and registers them.
+     * Copies TTF files from classpath or filesystem into a temp directory.
      *
-     * @param builder     builder to register fonts on
      * @param ttfFilePath classpath glob or filesystem directory
+     * @return registered font files (possibly empty)
      * @throws IOException if the temp directory cannot be created
      */
-    private static void initializeFonts(PdfRendererBuilder builder,String ttfFilePath) throws IOException {
+    private static List<RegisteredFont> loadFonts(String ttfFilePath) throws IOException {
         File tempFontDir = createOwnerRestrictedTempDirectory("loaded-fonts");
         tempFontDir.deleteOnExit();
-        if(ttfFilePath.contains(CLASS_PATH)) {
-            // Load fonts from classpath
-            loadFontsFromClasspath(builder, ttfFilePath, tempFontDir);
-        }else {
-            // Load fonts from external directory
-            loadFontsFromExternalDirectory(builder, ttfFilePath, tempFontDir);
+        List<RegisteredFont> fonts = new ArrayList<>();
+        if (ttfFilePath.contains(CLASS_PATH)) {
+            loadFontsFromClasspath(fonts, ttfFilePath, tempFontDir);
+        } else {
+            loadFontsFromExternalDirectory(fonts, ttfFilePath, tempFontDir);
         }
+        return Collections.unmodifiableList(fonts);
     }
+
     /**
      * Loads {@code .ttf} resources matching {@code classpathTtfPath} into {@code tempFontDir}.
      *
-     * @param builder          builder to register fonts on
+     * @param fonts            list to append
      * @param classpathTtfPath Spring resource glob such as {@code classpath:/pdf-generator/*.ttf}
      * @param tempFontDir      directory to copy font files into
-     * @throws IOException unused checked signature
      */
-    private static void loadFontsFromClasspath(PdfRendererBuilder builder, String classpathTtfPath, File tempFontDir) throws IOException {
+    private static void loadFontsFromClasspath(List<RegisteredFont> fonts, String classpathTtfPath, File tempFontDir) {
         PathMatchingResourcePatternResolver resolver = new PathMatchingResourcePatternResolver();
         try {
             Resource[] resources = resolver.getResources(classpathTtfPath);
@@ -97,10 +135,10 @@ public class FontPdfRendererBuilder {
                     File tempFontFile = new File(tempFontDir, Objects.requireNonNull(resource.getFilename()));
                     Files.copy(fontStream, tempFontFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
                     LOGGER.info("Loaded font from classpath: {}", tempFontFile.getAbsolutePath());
-                    builder.useFont(tempFontFile, tempFontFile.getName().replace(".ttf", ""));
+                    fonts.add(new RegisteredFont(tempFontFile, familyName(tempFontFile)));
                 }
             }
-        }catch (Exception e) {
+        } catch (Exception e) {
             LOGGER.error("Failed to load fonts from classpath: {}. Reason: {}", classpathTtfPath, e.getMessage());
         }
     }
@@ -108,15 +146,14 @@ public class FontPdfRendererBuilder {
     /**
      * Loads {@code .ttf} files from {@code externalTtfDir} into {@code tempFontDir}.
      *
-     * @param builder        builder to register fonts on
+     * @param fonts          list to append
      * @param externalTtfDir filesystem directory containing {@code .ttf} files
      * @param tempFontDir    directory to copy font files into
-     * @throws IOException unused checked signature
      */
-    private static void loadFontsFromExternalDirectory(PdfRendererBuilder builder, String externalTtfDir, File tempFontDir) throws IOException {
+    private static void loadFontsFromExternalDirectory(List<RegisteredFont> fonts, String externalTtfDir, File tempFontDir) {
         try {
             File fontDir = new File(externalTtfDir);
-            File[] fontFiles = fontDir.listFiles((dir, name) -> name.toLowerCase().endsWith(".ttf"));
+            File[] fontFiles = fontDir.listFiles((dir, name) -> name.toLowerCase(Locale.ROOT).endsWith(".ttf"));
             if (fontFiles == null || fontFiles.length == 0) {
                 LOGGER.info("No TTF fonts found in external directory: {}", externalTtfDir);
                 return;
@@ -125,11 +162,22 @@ public class FontPdfRendererBuilder {
                 File tempFontFile = new File(tempFontDir, fontFile.getName());
                 Files.copy(fontFile.toPath(), tempFontFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
                 LOGGER.info("Loaded font from external directory: {}", tempFontFile.getAbsolutePath());
-                builder.useFont(tempFontFile, tempFontFile.getName().replace(".ttf", ""));
+                fonts.add(new RegisteredFont(tempFontFile, familyName(tempFontFile)));
             }
-        }catch (Exception e){
+        } catch (Exception e) {
             LOGGER.error("Failed to load fonts from external font directory: {}. Reason: {}", externalTtfDir, e.getMessage());
         }
+    }
+
+    private static String familyName(File fontFile) {
+        String name = fontFile.getName();
+        int dot = name.lastIndexOf('.');
+        return dot > 0 ? name.substring(0, dot) : name;
+    }
+
+    private static String schemeOf(String uri) {
+        int sep = uri.indexOf(':');
+        return sep > 0 ? uri.substring(0, sep) : "relative";
     }
 
     /**
@@ -158,6 +206,19 @@ public class FontPdfRendererBuilder {
             LOGGER.debug("Owner-only permission bits were not applied on {}", dir.getAbsolutePath());
         }
         return dir;
+    }
+
+    /**
+     * Font file registered with OpenHTMLToPDF.
+     */
+    private static final class RegisteredFont {
+        private final File file;
+        private final String family;
+
+        private RegisteredFont(File file, String family) {
+            this.file = file;
+            this.family = family;
+        }
     }
 
 }

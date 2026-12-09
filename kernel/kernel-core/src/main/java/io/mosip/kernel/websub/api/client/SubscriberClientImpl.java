@@ -50,10 +50,10 @@ import io.mosip.kernel.websub.api.util.ParseUtil;
  * body.
  * </p>
  * <p>
- * When {@code mosip.kernel.websub-db-version-client-behaviour-enable} is {@code true},
- * the callback URL is appended with {@code ?intentMode=} so the hub's GET verification
- * can distinguish subscribe versus unsubscribe. Lease seconds are sent only when greater
- * than zero.
+ * When {@code mosip.kernel.websub-db-version-client-behaviour-enable} is {@code true}
+ * (the default), the callback URL is appended with {@code ?intentMode=} so the hub's
+ * GET verification can distinguish subscribe versus unsubscribe. Lease seconds are
+ * sent only when greater than zero.
  * </p>
  *
  * @author Urvil Joshi
@@ -77,7 +77,7 @@ public class SubscriberClientImpl
 	 * When {@code true}, callback URLs include {@code intentMode} for hub verification
 	 * ({@code mosip.kernel.websub-db-version-client-behaviour-enable}).
 	 */
-	@Value("${mosip.kernel.websub-db-version-client-behaviour-enable:false}")
+	@Value("${mosip.kernel.websub-db-version-client-behaviour-enable:true}")
 	private boolean isWebsubDbVersionClientBehaviourEnable;
 
 	/**

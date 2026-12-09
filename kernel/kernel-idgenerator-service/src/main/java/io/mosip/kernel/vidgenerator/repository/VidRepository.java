@@ -68,15 +68,16 @@ public interface VidRepository extends JpaRepository<VidEntity, String> {
 	List<VidEntity> findByStatusAndIsDeletedFalse(@Param("status") String status, @Param("pageSize") int pageSize);
 
 	/**
-	 * Updates lifecycle status and audit columns for {@code vid}.
+	 * Updates lifecycle status, optional expiry, and audit columns for {@code vid}.
 	 *
 	 * @param status      new lifecycle status
 	 * @param contextUser updated-by user
 	 * @param uptimes     update timestamp
+	 * @param expiry      VID expiry, or {@code null} for a perpetual VID
 	 * @param vid         identifier to update
 	 */
-	@Modifying
-	@Query(value = "UPDATE kernel.vid SET vid_status=:status, upd_by=:contextUser, upd_dtimes=:uptimes where vid=:vid", nativeQuery = true)
+	@Modifying(clearAutomatically = true, flushAutomatically = true)
+	@Query(value = "UPDATE kernel.vid SET vid_status=:status, expiry_dtimes=:expiry, upd_by=:contextUser, upd_dtimes=:uptimes where vid=:vid", nativeQuery = true)
 	void updateVid(@Param("status") String status, @Param("contextUser") String contextUser,
-			@Param("uptimes") LocalDateTime uptimes, @Param("vid") String vid);
+			@Param("uptimes") LocalDateTime uptimes, @Param("expiry") LocalDateTime expiry, @Param("vid") String vid);
 }

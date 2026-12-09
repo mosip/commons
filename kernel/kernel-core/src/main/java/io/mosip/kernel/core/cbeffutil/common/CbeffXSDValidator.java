@@ -9,7 +9,6 @@ import javax.xml.validation.Schema;
 import javax.xml.validation.SchemaFactory;
 import javax.xml.validation.Validator;
 import java.io.ByteArrayInputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.zip.CRC32;
@@ -29,7 +28,8 @@ import java.util.zip.CRC32;
  *       per {@link Schema} to prevent race conditions during parallel validation.</li>
  *   <li><b>Zero Allocation Streams</b>: Uses in-memory {@link ByteArrayInputStream}
  *       with system IDs for better error reporting.</li>
- *   <li><b>Comprehensive Logging</b>: Debug traces for inputs, cache hits, and validation flow.</li>
+ *   <li><b>Logging</b>: Debug traces for byte lengths, cache hits, and validation flow.
+ *       XSD and CBEFF XML bodies are never written to the log.</li>
  * </ul>
  *
  * <h3>Security Hardening</h3>
@@ -153,9 +153,6 @@ public class CbeffXSDValidator {
                 (xmlBytes != null ? xmlBytes.length : "null"));
         requireNonEmpty(xsdBytes, "xsdBytes");
         requireNonEmpty(xmlBytes, "xmlBytes");
-        // Log content in debug mode (useful for troubleshooting CBEFF structures)
-        LOGGER.debug("XSD Content:\n{}", new String(xsdBytes, StandardCharsets.UTF_8));
-        LOGGER.debug("XML Content:\n{}", new String(xmlBytes, StandardCharsets.UTF_8));
         final Schema schema = getOrCompileSchema(xsdBytes);
         final Validator validator = getValidator(schema);
         try (ByteArrayInputStream xmlStream = new ByteArrayInputStream(xmlBytes)) {
