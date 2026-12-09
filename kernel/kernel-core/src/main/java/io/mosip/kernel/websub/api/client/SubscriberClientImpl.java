@@ -1,6 +1,8 @@
 package io.mosip.kernel.websub.api.client;
 
 import java.io.IOException;
+import java.net.URI;
+import java.net.URISyntaxException;
 
 import org.apache.commons.codec.binary.Base64;
 import org.apache.commons.codec.digest.HmacAlgorithms;
@@ -50,10 +52,10 @@ import io.mosip.kernel.websub.api.util.ParseUtil;
  * body.
  * </p>
  * <p>
- * When {@code mosip.kernel.websub-db-version-client-behaviour-enable} is {@code true}
- * (the default), the callback URL is appended with {@code ?intentMode=} so the hub's
- * GET verification can distinguish subscribe versus unsubscribe. Lease seconds are
- * sent only when greater than zero.
+ * When {@code mosip.kernel.websub-db-version-client-behaviour-enable} is {@code true},
+ * the callback URL is appended with {@code intentMode} so the hub's GET verification
+ * can distinguish subscribe versus unsubscribe. Lease seconds are sent only when greater
+ * than zero.
  * </p>
  *
  * @author Urvil Joshi
@@ -77,7 +79,7 @@ public class SubscriberClientImpl
 	 * When {@code true}, callback URLs include {@code intentMode} for hub verification
 	 * ({@code mosip.kernel.websub-db-version-client-behaviour-enable}).
 	 */
-	@Value("${mosip.kernel.websub-db-version-client-behaviour-enable:true}")
+	@Value("${mosip.kernel.websub-db-version-client-behaviour-enable:false}")
 	private boolean isWebsubDbVersionClientBehaviourEnable;
 
 	/**
@@ -105,8 +107,8 @@ public class SubscriberClientImpl
 			map.add(WebSubClientConstants.HUB_CALLBACK,
 					subscriptionRequest.getCallbackURL());
 		} else {
-			map.add(WebSubClientConstants.HUB_CALLBACK, subscriptionRequest.getCallbackURL().concat("?intentMode=")
-					.concat(HubMode.SUBSCRIBE.gethubModeValue()));
+			map.add(WebSubClientConstants.HUB_CALLBACK, callbackWithIntentMode(
+					subscriptionRequest.getCallbackURL(), HubMode.SUBSCRIBE.gethubModeValue()));
 		}
 		map.add(WebSubClientConstants.HUB_SECRET, subscriptionRequest.getSecret());
 
@@ -197,6 +199,30 @@ public class SubscriberClientImpl
 	}
 
 	/**
+	 * Appends {@code intentMode} without replacing any query already on {@code callbackURL}.
+	 * Existing percent-escapes are kept. A callback that is not a valid URI is rejected.
+	 *
+	 * @param callbackURL subscriber callback, possibly with query parameters
+	 * @param intentMode  {@code subscribe} or {@code unsubscribe}
+	 * @return callback URL that includes {@code intentMode}
+	 * @throws WebSubClientException if {@code callbackURL} is not a valid URI
+	 */
+	private String callbackWithIntentMode(String callbackURL, String intentMode) {
+		try {
+			URI callback = new URI(callbackURL);
+			return UriComponentsBuilder.fromUri(callback)
+					.queryParam("intentMode", intentMode)
+					.build(true)
+					.toUriString();
+		} catch (URISyntaxException | IllegalArgumentException ex) {
+			throw new WebSubClientException(WebSubClientErrorCode.INPUT_VERIFICATION_ERROR.getErrorCode(),
+					WebSubClientErrorCode.INPUT_VERIFICATION_ERROR.getErrorMessage()
+							.concat("callback url is not a valid URI"),
+					ex);
+		}
+	}
+
+	/**
 	 * Sends an unsubscribe request ({@code hub.mode=unsubscribe}) and returns hub URL and
 	 * topic on HTTP {@code 202} or {@code 200} with {@code hub.mode=accepted}.
 	 *
@@ -218,10 +244,10 @@ public class SubscriberClientImpl
 		map.add(WebSubClientConstants.HUB_MODE, HubMode.UNSUBSCRIBE.gethubModeValue());
 		map.add(WebSubClientConstants.HUB_TOPIC, unsubscriptionRequest.getTopic());
 		if (!isWebsubDbVersionClientBehaviourEnable) {
-		map.add(WebSubClientConstants.HUB_CALLBACK, unsubscriptionRequest.getCallbackURL());
-		}else {
-			map.add(WebSubClientConstants.HUB_CALLBACK, unsubscriptionRequest.getCallbackURL().concat("?intentMode=")
-					.concat(HubMode.UNSUBSCRIBE.gethubModeValue()));
+			map.add(WebSubClientConstants.HUB_CALLBACK, unsubscriptionRequest.getCallbackURL());
+		} else {
+			map.add(WebSubClientConstants.HUB_CALLBACK, callbackWithIntentMode(
+					unsubscriptionRequest.getCallbackURL(), HubMode.UNSUBSCRIBE.gethubModeValue()));
 		}
 		HttpEntity<MultiValueMap<String, String>> entity = new HttpEntity<>(map, headers);
 
