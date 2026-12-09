@@ -169,9 +169,8 @@ public class UinServiceImpl implements UinService {
 			throw new UinNotIssuedException(UinGeneratorErrorCode.UIN_NOT_ISSUED.getErrorCode(),
 					UinGeneratorErrorCode.UIN_NOT_ISSUED.getErrorMessage());
 		}
-		existingUin.setStatus(nextStatus);
 		uinResponseDto.setUin(existingUin.getUin());
-		uinResponseDto.setStatus(existingUin.getStatus());
+		uinResponseDto.setStatus(nextStatus);
 		return uinResponseDto;
 	}
 

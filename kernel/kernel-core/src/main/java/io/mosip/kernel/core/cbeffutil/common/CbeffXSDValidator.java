@@ -160,7 +160,7 @@ public class CbeffXSDValidator {
             LOGGER.debug("XML successfully validated against XSD (schema cache key: {})", checksumKey(xsdBytes));
             return true;
         } catch (Exception e) {
-            LOGGER.error("XML validation failed: {}", e.getMessage(), e);
+            LOGGER.error("XML validation failed");
             throw e;
         }
     }
@@ -190,7 +190,7 @@ public class CbeffXSDValidator {
             LOGGER.debug("XML validation successful with precompiled schema.");
             return true;
         } catch (Exception e) {
-            LOGGER.error("Validation failed with precompiled schema: {}", e.getMessage(), e);
+            LOGGER.error("XML validation failed");
             throw e;
         }
     }

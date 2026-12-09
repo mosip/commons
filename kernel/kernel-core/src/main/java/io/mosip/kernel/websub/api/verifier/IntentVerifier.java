@@ -12,12 +12,12 @@ import org.springframework.beans.factory.annotation.Value;
  */
 public class IntentVerifier {
 
-	@Value("${mosip.kernel.websub-db-version-client-behaviour-enable:true}")
+	@Value("${mosip.kernel.websub-db-version-client-behaviour-enable:false}")
 	private boolean isWebsubDbVersionClientBehaviourEnable;
 
 	/**
 	 * Whether the hub GET matches the expected topic (and {@code hub.mode} when
-	 * DB-version client behaviour is enabled, which is the default).
+	 * DB-version client behaviour is enabled).
 	 *
 	 * @param topic    topic from {@link io.mosip.kernel.websub.api.annotation.PreAuthenticateContentAndVerifyIntent}
 	 * @param mode     {@code intentMode} query parameter (subscribe/unsubscribe)

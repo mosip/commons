@@ -94,9 +94,9 @@ public class IntentVerificationFilter extends OncePerRequestFilter {
 				}
 
 			} else {
-				topicReq = topicReq.replaceAll("[\n\r\t]", " - ");			
-				modeReq = modeReq.replaceAll("[\n\r\t]", " - ");			
-				mode = mode.replaceAll("[\n\r\t]", " - ");
+				topicReq = sanitizeForLog(topicReq);
+				modeReq = sanitizeForLog(modeReq);
+				mode = sanitizeForLog(mode);
 				LOGGER.error("intent verification failed: {} {} {} {}",topic,mode,topicReq,modeReq);
 				response.setStatus(HttpServletResponse.SC_NOT_FOUND);
 				response.getWriter().flush();
@@ -106,6 +106,16 @@ public class IntentVerificationFilter extends OncePerRequestFilter {
 		} else {
 			filterChain.doFilter(request, response);
 		}
+	}
+
+	/**
+	 * Replaces line breaks for log output. {@code null} stays {@code null}.
+	 *
+	 * @param value hub or intent parameter
+	 * @return sanitized value, or {@code null}
+	 */
+	private static String sanitizeForLog(String value) {
+		return value == null ? null : value.replaceAll("[\n\r\t]", " - ");
 	}
 
 	/**
