@@ -1,6 +1,8 @@
 package io.mosip.kernel.websub.api.client;
 
 import java.io.IOException;
+import java.net.URI;
+import java.net.URISyntaxException;
 
 import org.apache.commons.codec.binary.Base64;
 import org.apache.commons.codec.digest.HmacAlgorithms;
@@ -198,15 +200,26 @@ public class SubscriberClientImpl
 
 	/**
 	 * Appends {@code intentMode} without replacing any query already on {@code callbackURL}.
+	 * Existing percent-escapes are kept. A callback that is not a valid URI is rejected.
 	 *
 	 * @param callbackURL subscriber callback, possibly with query parameters
 	 * @param intentMode  {@code subscribe} or {@code unsubscribe}
 	 * @return callback URL that includes {@code intentMode}
+	 * @throws WebSubClientException if {@code callbackURL} is not a valid URI
 	 */
 	private String callbackWithIntentMode(String callbackURL, String intentMode) {
-		return UriComponentsBuilder.fromUriString(callbackURL)
-				.queryParam("intentMode", intentMode)
-				.toUriString();
+		try {
+			URI callback = new URI(callbackURL);
+			return UriComponentsBuilder.fromUri(callback)
+					.queryParam("intentMode", intentMode)
+					.build(true)
+					.toUriString();
+		} catch (URISyntaxException | IllegalArgumentException ex) {
+			throw new WebSubClientException(WebSubClientErrorCode.INPUT_VERIFICATION_ERROR.getErrorCode(),
+					WebSubClientErrorCode.INPUT_VERIFICATION_ERROR.getErrorMessage()
+							.concat("callback url is not a valid URI"),
+					ex);
+		}
 	}
 
 	/**
