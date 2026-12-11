@@ -1,6 +1,3 @@
-/**
- *
- */
 package io.mosip.kernel.core.util;
 
 import io.mosip.kernel.core.util.constant.HMACUtilConstants;

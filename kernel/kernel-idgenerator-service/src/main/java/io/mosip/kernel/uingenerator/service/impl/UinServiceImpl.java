@@ -1,6 +1,3 @@
-/**
- * 
- */
 package io.mosip.kernel.uingenerator.service.impl;
 
 import java.util.List;

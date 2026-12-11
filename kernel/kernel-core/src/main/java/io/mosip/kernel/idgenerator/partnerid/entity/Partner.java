@@ -1,4 +1,3 @@
-
 package io.mosip.kernel.idgenerator.partnerid.entity;
 
 import java.time.LocalDateTime;

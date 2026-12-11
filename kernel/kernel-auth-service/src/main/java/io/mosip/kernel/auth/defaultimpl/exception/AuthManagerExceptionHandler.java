@@ -1,6 +1,3 @@
-/**
- * 
- */
 package io.mosip.kernel.auth.defaultimpl.exception;
 
 import java.io.IOException;
@@ -18,7 +15,6 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.util.ContentCachingRequestWrapper;
 
-import com.auth0.jwt.exceptions.JWTDecodeException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
@@ -164,22 +160,21 @@ public class AuthManagerExceptionHandler {
 	}
 
 	/**
-	 * Compact JWT must have three parts ({@code header.payload.signature}). A
-	 * one-part or two-part string from Auth0 {@code JWT.decode} is not a server
-	 * error. Declared before {@link #defaultErrorHandler} so a malformed token
-	 * cannot fall through to HTTP 500.
+	 * V2 validate-token path: malformed JWT is HTTP 401 with
+	 * {@link AuthErrorCode#INVALID_TOKEN}. The original {@code valdiateToken}
+	 * path lets {@link JWTDecodeException} reach {@link #defaultErrorHandler}
+	 * (HTTP 500).
 	 *
 	 * @param request current request
-	 * @param e       malformed JWT
-	 * @return wrapped {@link AuthErrorCode#INVALID_TOKEN} with HTTP 401
+	 * @param e       invalid token from {@code valdiateTokenV2}
+	 * @return wrapped error with HTTP 401
 	 * @throws IOException if the cached request body cannot be parsed
 	 */
-	@ExceptionHandler(JWTDecodeException.class)
-	public ResponseEntity<ResponseWrapper<ServiceError>> jwtDecodeException(HttpServletRequest request,
-			JWTDecodeException e) throws IOException {
+	@ExceptionHandler(InvalidTokenException.class)
+	public ResponseEntity<ResponseWrapper<ServiceError>> invalidTokenException(HttpServletRequest request,
+			InvalidTokenException e) throws IOException {
 		ResponseWrapper<ServiceError> responseWrapper = setErrors(request);
-		ServiceError error = new ServiceError(AuthErrorCode.INVALID_TOKEN.getErrorCode(),
-				AuthErrorCode.INVALID_TOKEN.getErrorMessage());
+		ServiceError error = new ServiceError(e.getErrorCode(), e.getMessage());
 		responseWrapper.getErrors().add(error);
 		ExceptionUtils.logRootCause(e);
 		return new ResponseEntity<>(responseWrapper, HttpStatus.UNAUTHORIZED);

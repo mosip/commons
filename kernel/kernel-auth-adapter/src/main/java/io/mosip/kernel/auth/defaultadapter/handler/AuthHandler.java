@@ -1,4 +1,3 @@
-
 package io.mosip.kernel.auth.defaultadapter.handler;
 
 import java.security.KeyManagementException;

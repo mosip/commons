@@ -1,6 +1,3 @@
-/**
- * 
- */
 package io.mosip.kernel.core.cbeffutil.entity;
 
 import io.mosip.kernel.core.cbeffutil.jaxbclasses.RegistryIDType;

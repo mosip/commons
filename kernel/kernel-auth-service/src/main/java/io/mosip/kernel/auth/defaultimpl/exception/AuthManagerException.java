@@ -1,4 +1,3 @@
-
 package io.mosip.kernel.auth.defaultimpl.exception;
 
 /**

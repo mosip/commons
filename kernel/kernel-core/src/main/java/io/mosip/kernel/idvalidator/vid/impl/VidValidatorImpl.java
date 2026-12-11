@@ -1,6 +1,3 @@
-/**
- * 
- */
 package io.mosip.kernel.idvalidator.vid.impl;
 
 import java.util.List;

@@ -156,9 +156,8 @@ public class TokenValidator {
 	/**
 	 * Decodes a compact JWT ({@code header.payload.signature}). A one-part or
 	 * two-part string is not a JWT; Auth0 raises
-	 * {@link com.auth0.jwt.exceptions.JWTDecodeException}, which
-	 * {@link io.mosip.kernel.auth.defaultimpl.exception.AuthManagerExceptionHandler}
-	 * maps to HTTP 401.
+	 * {@link com.auth0.jwt.exceptions.JWTDecodeException}, which the original
+	 * validate-token path maps to HTTP 500. Use {@code valdiateTokenV2} for HTTP 401.
 	 *
 	 * @param token compact JWT
 	 * @return decoded token

@@ -1,6 +1,3 @@
-/**
- * 
- */
 package io.mosip.kernel.openid.bridge.api.service;
 
 import io.mosip.kernel.core.authmanager.model.MosipUserTokenDto;

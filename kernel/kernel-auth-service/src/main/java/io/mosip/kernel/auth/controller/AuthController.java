@@ -360,6 +360,54 @@ public class AuthController {
 	}
 
 	/**
+	 * V2 of {@link #validateAdminToken}: a malformed JWT is HTTP 401. The original
+	 * endpoint still returns HTTP 500 when {@code JWT.decode} fails.
+	 *
+	 * @param request incoming request (Authorization cookie)
+	 * @param res     used to refresh the auth cookie
+	 * @return ResponseEntity with MosipUserDto
+	 */
+	@ResponseFilter
+	@GetMapping(value = "/authorize/admin/validateToken/v2")
+	@Operation(summary = "API to validate token (V2, HTTP 401 on malformed JWT)", description = "API to validate token. Malformed JWT returns HTTP 401.", tags = { "authmanager" })
+	@ApiResponses(value = {
+			@ApiResponse(responseCode = "200", description = "Success or you may find errors in error array in response"),
+			@ApiResponse(responseCode = "401", description = "Unauthorized", content = @Content(schema = @Schema(hidden = true))),
+			@ApiResponse(responseCode = "403", description = "Forbidden", content = @Content(schema = @Schema(hidden = true))),
+			@ApiResponse(responseCode = "404", description = "Not Found", content = @Content(schema = @Schema(hidden = true))) })
+	public ResponseWrapper<MosipUserDto> validateAdminTokenV2(HttpServletRequest request, HttpServletResponse res) {
+		String authToken = null;
+		Cookie[] cookies = request.getCookies();
+		if (cookies == null) {
+			throw new AuthManagerException(AuthErrorCode.COOKIE_NOTPRESENT_ERROR.getErrorCode(),
+					AuthErrorCode.COOKIE_NOTPRESENT_ERROR.getErrorMessage());
+		}
+		MosipUserDto mosipUserDto = null;
+		try {
+			for (Cookie cookie : cookies) {
+				if (cookie.getName().contains(AuthConstant.AUTH_COOOKIE_HEADER)) {
+					authToken = cookie.getValue();
+				}
+			}
+			if (authToken == null) {
+				throw new AuthManagerException(AuthErrorCode.TOKEN_NOTPRESENT_ERROR.getErrorCode(),
+						AuthErrorCode.TOKEN_NOTPRESENT_ERROR.getErrorMessage());
+			}
+
+			mosipUserDto = authService.valdiateTokenV2(authToken);
+			LOGGER.debug(
+					"validate admin token v2 successful " + " token payload: " + mosipUserDto.getToken().split("\\.")[1]);
+			Cookie cookie = createCookie(mosipUserDto.getToken(), mosipEnvironment.getTokenExpiry());
+			res.addCookie(cookie);
+		} catch (NonceExpiredException exp) {
+			throw new AuthManagerException(AuthErrorCode.UNAUTHORIZED.getErrorCode(), exp.getMessage());
+		}
+		ResponseWrapper<MosipUserDto> responseWrapper = new ResponseWrapper<>();
+		responseWrapper.setResponse(mosipUserDto);
+		return responseWrapper;
+	}
+
+	/**
 	 * API to retry token when auth token expires
 	 * 
 	 * 

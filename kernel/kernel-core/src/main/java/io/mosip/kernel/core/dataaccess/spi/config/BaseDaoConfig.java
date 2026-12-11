@@ -1,6 +1,3 @@
-/**
- * 
- */
 package io.mosip.kernel.core.dataaccess.spi.config;
 
 import java.util.Map;

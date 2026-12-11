@@ -1,6 +1,3 @@
-/**
- * 
- */
 package io.mosip.kernel.idvalidator.uin.test;
 
 import static org.junit.Assert.assertEquals;
