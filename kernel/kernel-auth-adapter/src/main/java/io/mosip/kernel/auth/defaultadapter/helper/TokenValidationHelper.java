@@ -90,6 +90,12 @@ public class TokenValidationHelper {
      * @throws AuthManagerException if validation fails
      */
     public MosipUserDto getOnlineTokenValidatedUserResponse(String token, RestTemplate restTemplate) {
+        try {
+            JWT.decode(token);
+        } catch (JWTDecodeException e) {
+            throw new AuthManagerException(AuthAdapterErrorCode.INVALID_TOKEN.getErrorCode(),
+                    AuthAdapterErrorCode.INVALID_TOKEN.getErrorMessage());
+        }
         return doOnlineTokenValidation(token, restTemplate);
     }
 
@@ -102,12 +108,6 @@ public class TokenValidationHelper {
      * @throws AuthManagerException on 401, 403, 417, or any non-200
      */
     private MosipUserDto doOnlineTokenValidation(String token, RestTemplate restTemplate) {
-        try {
-            JWT.decode(token);
-        } catch (JWTDecodeException e) {
-            throw new AuthManagerException(AuthAdapterErrorCode.INVALID_TOKEN.getErrorCode(),
-                    AuthAdapterErrorCode.INVALID_TOKEN.getErrorMessage());
-        }
         ImmutablePair<HttpStatus, MosipUserDto> validateResp = validateTokenHelper.doOnlineTokenValidation(token, restTemplate);
 
         if (validateResp.getLeft() == HttpStatus.EXPECTATION_FAILED || validateResp.getLeft() == HttpStatus.UNAUTHORIZED) {
@@ -153,13 +153,7 @@ public class TokenValidationHelper {
      *                              returns false
      */
     private MosipUserDto doOfflineEnvTokenValidation(String jwtToken, RestTemplate restTemplate) {
-        DecodedJWT decodedJWT;
-        try {
-            decodedJWT = JWT.decode(jwtToken);
-        } catch (JWTDecodeException e) {
-            throw new AuthManagerException(AuthAdapterErrorCode.INVALID_TOKEN.getErrorCode(),
-                    AuthAdapterErrorCode.INVALID_TOKEN.getErrorMessage());
-        }
+        DecodedJWT decodedJWT = JWT.decode(jwtToken);
         PublicKey publicKey = validateTokenHelper.getPublicKey(decodedJWT);
         // Still not able to get the public key either from server or local cache,
         // proceed with online token validation.
