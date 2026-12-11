@@ -359,26 +359,18 @@ public class AuthFilter extends AbstractAuthenticationProcessingFilter {
 	 *
 	 * @param request  the failed request
 	 * @param response the response
-	 * Writes HTTP 401 MOSIP JSON for any authentication failure. Malformed JWTs
-	 * are wrapped as {@link AuthManagerException} or
-	 * {@link org.springframework.security.authentication.InternalAuthenticationServiceException};
-	 * both must stay 401 (not a ClassCastException 500).
-	 *
-	 * @param request  the failed request
-	 * @param response the response
 	 * @param failed   authentication failure
+	 * @throws ClassCastException if the failure is not an {@code AuthManagerException}
 	 * @throws IOException      if the body cannot be written
 	 * @throws ServletException never thrown by this implementation
 	 */
 	@Override
 	protected void unsuccessfulAuthentication(HttpServletRequest request, HttpServletResponse response,
 			AuthenticationException failed) throws IOException, ServletException {
+		AuthManagerException exception = (AuthManagerException) failed;
 		ResponseWrapper<ServiceError> errorResponse = setErrors(request);
-		if (failed instanceof AuthManagerException exception && exception.getList() != null
-				&& !exception.getList().isEmpty()) {
+		if (exception.getList() != null && !exception.getList().isEmpty()) {
 			errorResponse.getErrors().addAll(exception.getList());
-		} else if (failed instanceof AuthManagerException exception && exception.getErrorCode() != null) {
-			errorResponse.getErrors().add(new ServiceError(exception.getErrorCode(), exception.getMessage()));
 		} else {
 			ServiceError error = new ServiceError(AuthAdapterErrorCode.UNAUTHORIZED.getErrorCode(),
 					"Authentication Failed");

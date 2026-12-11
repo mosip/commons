@@ -40,8 +40,6 @@ import com.auth0.jwt.interfaces.DecodedJWT;
 
 import io.mosip.kernel.auth.defaultadapter.config.RestTemplateInterceptor;
 import io.mosip.kernel.auth.defaultadapter.constant.AuthAdapterConstant;
-import io.mosip.kernel.auth.defaultadapter.constant.AuthAdapterErrorCode;
-import io.mosip.kernel.auth.defaultadapter.exception.AuthManagerException;
 import io.mosip.kernel.auth.defaultadapter.helper.TokenValidationHelper;
 import io.mosip.kernel.auth.defaultadapter.model.AuthToken;
 import io.mosip.kernel.openid.bridge.model.AuthUserDetails;
@@ -161,13 +159,7 @@ public class AuthHandler extends AbstractUserDetailsAuthenticationProvider {
 		AuthToken authToken = (AuthToken) usernamePasswordAuthenticationToken;
 		String token = authToken.getToken();
 		String idToken = authToken.getIdToken();
-		MosipUserDto mosipUserDto;
-		try {
-			mosipUserDto = validationHelper.getTokenValidatedUserResponse(token, restTemplate);
-		} catch (JWTDecodeException e) {
-			throw new AuthManagerException(AuthAdapterErrorCode.INVALID_TOKEN.getErrorCode(),
-					AuthAdapterErrorCode.INVALID_TOKEN.getErrorMessage());
-		}
+		MosipUserDto mosipUserDto = validationHelper.getTokenValidatedUserResponse(token, restTemplate);
 		
 		List<GrantedAuthority> roleAuthorities = AuthorityUtils
 				.commaSeparatedStringToAuthorityList(mosipUserDto.getRole());
