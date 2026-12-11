@@ -45,6 +45,7 @@ import io.mosip.kernel.auth.defaultimpl.dto.AuthToken;
 import io.mosip.kernel.auth.defaultimpl.dto.KeycloakErrorResponseDto;
 import io.mosip.kernel.auth.defaultimpl.dto.RealmAccessDto;
 import io.mosip.kernel.auth.defaultimpl.exception.AuthManagerException;
+import io.mosip.kernel.auth.defaultimpl.exception.InvalidTokenException;
 import io.mosip.kernel.auth.defaultimpl.exception.LoginException;
 import io.mosip.kernel.auth.defaultimpl.repository.impl.KeycloakImpl;
 import io.mosip.kernel.auth.defaultimpl.service.OTPService;
@@ -696,6 +697,24 @@ public class AuthServiceImpl implements AuthService {
 		}
 		return mosipUserDto;
 
+	}
+
+	/**
+	 * Same as {@link #valdiateToken(String)} but a malformed JWT (not
+	 * {@code header.payload.signature}) is {@link InvalidTokenException} (HTTP 401).
+	 * The original method leaves {@link JWTDecodeException} uncaught (HTTP 500).
+	 *
+	 * @param token compact access token
+	 * @return user DTO including the original token
+	 */
+	@Override
+	public MosipUserDto valdiateTokenV2(String token) {
+		try {
+			return valdiateToken(token);
+		} catch (JWTDecodeException e) {
+			throw new InvalidTokenException(AuthErrorCode.INVALID_TOKEN.getErrorCode(),
+					AuthErrorCode.INVALID_TOKEN.getErrorMessage());
+		}
 	}
 
 	// Logger logger = LoggerFactory.getLogger(this.getClass().getName());

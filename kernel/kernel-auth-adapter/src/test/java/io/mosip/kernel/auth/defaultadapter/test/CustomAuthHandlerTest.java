@@ -1,4 +1,3 @@
-
 package io.mosip.kernel.auth.defaultadapter.test;
 
 import static org.junit.Assert.assertTrue;

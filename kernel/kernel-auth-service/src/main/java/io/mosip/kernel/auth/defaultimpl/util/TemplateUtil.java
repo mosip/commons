@@ -1,6 +1,3 @@
-/**
- * 
- */
 package io.mosip.kernel.auth.defaultimpl.util;
 
 import java.io.ByteArrayInputStream;

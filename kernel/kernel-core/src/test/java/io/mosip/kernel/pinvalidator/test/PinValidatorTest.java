@@ -1,7 +1,3 @@
-
-/**
- * 
- */
 package io.mosip.kernel.pinvalidator.test;
 
 import static org.junit.Assert.assertEquals;

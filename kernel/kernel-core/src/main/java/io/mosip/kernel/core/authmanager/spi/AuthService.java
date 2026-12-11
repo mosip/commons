@@ -148,6 +148,18 @@ public interface AuthService extends AuthZService, AuthNService {
 	public MosipUserDto valdiateToken(String token);
 
 	/**
+	 * Same as {@link #valdiateToken(String)} except a malformed JWT is reported as
+	 * an invalid-token failure (HTTP 401 on the V2 endpoint). The original method
+	 * lets decode failures surface as HTTP 500.
+	 *
+	 * @param token never-null, never-blank access token
+	 * @return never-null user profile; fields may be null if invalid
+	 */
+	default MosipUserDto valdiateTokenV2(String token) {
+		return valdiateToken(token);
+	}
+
+	/**
 	 * Logs the user out and invalidates the given token.
 	 * <p>
 	 * Contract: performs HTTP logout. {@code token} must be non-blank.

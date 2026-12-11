@@ -1,6 +1,3 @@
-/**
- * 
- */
 package io.mosip.kernel.auth.defaultimpl.service.impl;
 
 import java.util.Arrays;

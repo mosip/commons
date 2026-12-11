@@ -1,6 +1,3 @@
-/**
- * 
- */
 package io.mosip.kernel.auth.defaultimpl.dto;
 
 import io.mosip.kernel.core.authmanager.model.UserOtp;

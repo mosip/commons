@@ -1,6 +1,3 @@
-/**
- * 
- */
 package io.mosip.kernel.openid.bridge.api.service;
 
 import java.util.List;
@@ -127,6 +124,18 @@ public interface AuthService extends AuthZService, AuthNService {
 	 * @return MOSIP user built from token claims when userinfo succeeds
 	 */
 	public MosipUserDto valdiateToken(String token);
+
+	/**
+	 * Same as {@link #valdiateToken(String)} except a malformed JWT is an
+	 * invalid-token failure (HTTP 401). The original method surfaces decode
+	 * failures as HTTP 500.
+	 *
+	 * @param token Bearer access token
+	 * @return MOSIP user built from token claims when userinfo succeeds
+	 */
+	default MosipUserDto valdiateTokenV2(String token) {
+		return valdiateToken(token);
+	}
 
 	/**
 	 * Logs the user out of Keycloak using RP-initiated logout

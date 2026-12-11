@@ -1,6 +1,3 @@
-/**
- * 
- */
 package io.mosip.kernel.core.test.util;
 
 import static org.hamcrest.CoreMatchers.is;

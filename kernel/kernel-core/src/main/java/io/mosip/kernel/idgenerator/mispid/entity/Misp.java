@@ -1,4 +1,3 @@
-
 package io.mosip.kernel.idgenerator.mispid.entity;
 
 import java.time.LocalDateTime;

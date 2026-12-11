@@ -1,6 +1,3 @@
-/**
- * 
- */
 package io.mosip.kernel.uingenerator.service;
 
 import io.mosip.kernel.uingenerator.dto.UinResponseDto;

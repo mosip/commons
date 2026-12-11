@@ -1,4 +1,3 @@
-
 package io.mosip.kernel.idvalidator.prid.impl;
 
 import java.util.List;

@@ -1,4 +1,3 @@
-
 package io.mosip.kernel.core.applicanttype.exception;
 
 import io.mosip.kernel.core.exception.BaseCheckedException;

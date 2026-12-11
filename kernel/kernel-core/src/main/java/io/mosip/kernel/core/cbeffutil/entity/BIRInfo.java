@@ -1,6 +1,3 @@
-/**
- * 
- */
 package io.mosip.kernel.core.cbeffutil.entity;
 
 import java.time.LocalDateTime;

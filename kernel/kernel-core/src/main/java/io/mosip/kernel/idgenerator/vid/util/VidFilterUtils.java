@@ -1,6 +1,3 @@
-/**
- * 
- */
 package io.mosip.kernel.idgenerator.vid.util;
 
 import java.util.List;

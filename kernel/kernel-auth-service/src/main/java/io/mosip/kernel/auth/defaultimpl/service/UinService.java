@@ -1,6 +1,3 @@
-/**
- * 
- */
 package io.mosip.kernel.auth.defaultimpl.service;
 
 import io.mosip.kernel.core.authmanager.model.MosipUserDto;

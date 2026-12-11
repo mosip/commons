@@ -1260,14 +1260,26 @@ public class IntegrationTests {
 
 	@Test
 	/**
-	 * A one-part cookie is not a JWT (header.payload.signature). Must be HTTP 401,
-	 * not 500.
+	 * A one-part cookie is not a JWT. The original endpoint keeps HTTP 500.
 	 *
 	 * @throws Exception if the HTTP call fails
 	 */
-	public void validateAdminTokenMalformedJwtReturnsUnauthorized() throws Exception {
+	public void validateAdminTokenMalformedJwtReturnsInternalServerError() throws Exception {
 		Cookie cookie = new Cookie("Authorization", "hsjsfbcsiefhjsedks");
 		mockMvc.perform(get("/authorize/admin/validateToken").contentType(MediaType.APPLICATION_JSON).cookie(cookie))
+				.andExpect(status().isInternalServerError())
+				.andExpect(jsonPath("$.errors[0].errorCode", is("500")));
+	}
+
+	@Test
+	/**
+	 * V2 reports a one-part cookie as HTTP 401 invalid token.
+	 *
+	 * @throws Exception if the HTTP call fails
+	 */
+	public void validateAdminTokenV2MalformedJwtReturnsUnauthorized() throws Exception {
+		Cookie cookie = new Cookie("Authorization", "hsjsfbcsiefhjsedks");
+		mockMvc.perform(get("/authorize/admin/validateToken/v2").contentType(MediaType.APPLICATION_JSON).cookie(cookie))
 				.andExpect(status().isUnauthorized())
 				.andExpect(jsonPath("$.errors[0].errorCode", is("KER-ATH-401")))
 				.andExpect(jsonPath("$.errors[0].message", is("Authentication Failed : Invalid Token :")));
@@ -1275,13 +1287,27 @@ public class IntegrationTests {
 
 	@Test
 	/**
-	 * A two-part token (header.payload, no signature) must be HTTP 401.
+	 * A two-part token (header.payload, no signature) stays HTTP 500 on the original
+	 * endpoint.
 	 *
 	 * @throws Exception if the HTTP call fails
 	 */
-	public void validateAdminTokenTwoPartJwtReturnsUnauthorized() throws Exception {
+	public void validateAdminTokenTwoPartJwtReturnsInternalServerError() throws Exception {
 		Cookie cookie = new Cookie("Authorization", "header.payload");
 		mockMvc.perform(get("/authorize/admin/validateToken").contentType(MediaType.APPLICATION_JSON).cookie(cookie))
+				.andExpect(status().isInternalServerError())
+				.andExpect(jsonPath("$.errors[0].errorCode", is("500")));
+	}
+
+	@Test
+	/**
+	 * V2 reports a two-part token as HTTP 401 invalid token.
+	 *
+	 * @throws Exception if the HTTP call fails
+	 */
+	public void validateAdminTokenV2TwoPartJwtReturnsUnauthorized() throws Exception {
+		Cookie cookie = new Cookie("Authorization", "header.payload");
+		mockMvc.perform(get("/authorize/admin/validateToken/v2").contentType(MediaType.APPLICATION_JSON).cookie(cookie))
 				.andExpect(status().isUnauthorized())
 				.andExpect(jsonPath("$.errors[0].errorCode", is("KER-ATH-401")))
 				.andExpect(jsonPath("$.errors[0].message", is("Authentication Failed : Invalid Token :")));

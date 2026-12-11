@@ -1,4 +1,3 @@
-
 package io.mosip.kernel.openid.bridge.api.exception;
 
 import io.mosip.kernel.core.exception.BaseUncheckedException;

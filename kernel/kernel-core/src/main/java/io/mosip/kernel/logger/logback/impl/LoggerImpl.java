@@ -1,4 +1,3 @@
-
 package io.mosip.kernel.logger.logback.impl;
 
 import java.util.HashMap;

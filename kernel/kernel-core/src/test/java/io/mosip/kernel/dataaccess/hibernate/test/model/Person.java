@@ -1,6 +1,3 @@
-/**
- * 
- */
 package io.mosip.kernel.dataaccess.hibernate.test.model;
 
 import jakarta.persistence.Entity;
