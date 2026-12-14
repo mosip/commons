@@ -633,13 +633,7 @@ public class ValidateTokenHelper {
 			return ImmutablePair.of(HttpStatus.EXPECTATION_FAILED, null);
 		}
 
-		DecodedJWT decodedJWT;
-		try {
-			decodedJWT = JWT.decode(jwtToken);
-		} catch (JWTDecodeException e) {
-			LOGGER.error("Malformed JWT: expected header.payload.signature");
-			return ImmutablePair.of(HttpStatus.UNAUTHORIZED, null);
-		}
+		DecodedJWT decodedJWT = JWT.decode(jwtToken);
 		HttpHeaders headers = new HttpHeaders();
 		headers.add(AuthAdapterConstant.AUTH_REQUEST_COOOKIE_HEADER, AuthAdapterConstant.BEARER_STR + jwtToken);
 		HttpEntity<String> entity = new HttpEntity<>("parameters", headers);

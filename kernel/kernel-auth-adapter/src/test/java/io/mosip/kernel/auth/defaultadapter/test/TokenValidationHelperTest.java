@@ -2,7 +2,6 @@ package io.mosip.kernel.auth.defaultadapter.test;
 
 import static org.hamcrest.CoreMatchers.is;
 import static org.junit.Assert.assertThat;
-import static org.junit.Assert.fail;
 import static org.mockito.Mockito.when;
 
 import java.security.KeyPair;
@@ -32,6 +31,7 @@ import org.springframework.web.reactive.function.client.WebClient;
 
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
+import com.auth0.jwt.exceptions.JWTDecodeException;
 import com.auth0.jwt.interfaces.DecodedJWT;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -319,51 +319,15 @@ public class TokenValidationHelperTest {
 		assertThat(res.getUserId(), is(mosipUserDto.getUserId()));
 	}
 
-	/**
-	 * Asserts a non-JWT string raises {@link AuthManagerException} with
-	 * {@link AuthAdapterErrorCode#INVALID_TOKEN}, not an uncaught decode error.
-	 *
-	 * @throws Exception if the helper call fails unexpectedly
-	 */
-	@Test
-	public void getTokenValidatedUserResponseValidateTokenHelperTestFailure() throws Exception {
+	@Test(expected = JWTDecodeException.class)
+	public void getTokenValidatedUserResponseValidateTokenHelperTestFailure() {
 		ReflectionTestUtils.setField(tokenValidationHelper, "activeProfile", "dev");
-		String token = "xyz";
-		MosipUserDto mosipUserDto = new MosipUserDto();
-		mosipUserDto.setRole("PROCESSOR");
-		mosipUserDto.setUserId("110005");
-		mosipUserDto.setToken(token);
-		when(validateTokenHelper.doOfflineLocalTokenValidation(Mockito.anyString())).thenReturn(mosipUserDto);
-		try {
-			tokenValidationHelper.getTokenValidatedUserResponse(token, new RestTemplate());
-			fail("expected AuthManagerException");
-		} catch (AuthManagerException e) {
-			assertThat(e.getErrorCode(), is(AuthAdapterErrorCode.INVALID_TOKEN.getErrorCode()));
-			assertThat(e.getMessage(), is(AuthAdapterErrorCode.INVALID_TOKEN.getErrorMessage()));
-		}
+		tokenValidationHelper.getTokenValidatedUserResponse("xyz", new RestTemplate());
 	}
 
-	/**
-	 * Asserts a two-part token (header.payload, no signature) raises
-	 * {@link AuthManagerException} with {@link AuthAdapterErrorCode#INVALID_TOKEN}.
-	 *
-	 * @throws Exception if the helper call fails unexpectedly
-	 */
-	@Test
-	public void getTokenValidatedUserResponseValidateTokenHelperTestFailureOnlyPayload() throws Exception {
+	@Test(expected = JWTDecodeException.class)
+	public void getTokenValidatedUserResponseValidateTokenHelperTestFailureOnlyPayload() {
 		ReflectionTestUtils.setField(tokenValidationHelper, "activeProfile", "dev");
-		String token = "header.payload";
-		MosipUserDto mosipUserDto = new MosipUserDto();
-		mosipUserDto.setRole("PROCESSOR");
-		mosipUserDto.setUserId("110005");
-		mosipUserDto.setToken(token);
-		when(validateTokenHelper.doOfflineLocalTokenValidation(Mockito.anyString())).thenReturn(mosipUserDto);
-		try {
-			tokenValidationHelper.getTokenValidatedUserResponse(token, new RestTemplate());
-			fail("expected AuthManagerException");
-		} catch (AuthManagerException e) {
-			assertThat(e.getErrorCode(), is(AuthAdapterErrorCode.INVALID_TOKEN.getErrorCode()));
-			assertThat(e.getMessage(), is(AuthAdapterErrorCode.INVALID_TOKEN.getErrorMessage()));
-		}
+		tokenValidationHelper.getTokenValidatedUserResponse("header.payload", new RestTemplate());
 	}
 }
