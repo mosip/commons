@@ -17,7 +17,7 @@ import javax.crypto.spec.PBEKeySpec;
 import javax.crypto.spec.SecretKeySpec;
 
 /**
- * Thread-safe SHA-256 digest, HMAC-SHA512, salt, and Base64 helpers.
+ * Thread-safe SHA-256 / SHA-512 digest, HMAC-SHA512, salt, and Base64 helpers.
  * <p>
  * Contract: uses thread-local {@link MessageDigest} instances. PBKDF2 iteration
  * count is {@code 27500} unless env {@code hashiteration} is a larger integer.
@@ -34,6 +34,11 @@ public final class HMACUtils2 {
     private static final String HASH_ALGORITHM_NAME = "SHA-256";
 
     /**
+     * SHA-512 Algorithm
+     */
+    private static final String SHA_512 = "SHA-512";
+
+    /**
      * HMAC-SHA512 JCE algorithm name.
      */
     private static final String HMAC_SHA512 = "HmacSHA512";
@@ -46,6 +51,7 @@ public final class HMACUtils2 {
 
     // Thread-local digests (MessageDigest is NOT thread-safe)
     private static final ThreadLocal<MessageDigest> MESSAGE_DIGEST_SHA256_TL = ThreadLocal.withInitial(() -> getDigest(HASH_ALGORITHM_NAME));
+    private static final ThreadLocal<MessageDigest> MESSAGE_DIGEST_SHA512_TL = ThreadLocal.withInitial(() -> getDigest(SHA_512));
     private static final ThreadLocal<SecureRandom> SECURE_RANDOM_TL =
             ThreadLocal.withInitial(SecureRandom::new);
 
@@ -96,11 +102,12 @@ public final class HMACUtils2 {
     }
 
     /**
-     * Drops this thread's cached digest, HMAC, PRNG, and PBKDF2 factory so pooled threads
+     * Drops this thread's cached digests, HMAC, PRNG, and PBKDF2 factory so pooled threads
      * do not retain them after the request ends.
      */
     public static void removeThreadLocals() {
         MESSAGE_DIGEST_SHA256_TL.remove();
+        MESSAGE_DIGEST_SHA512_TL.remove();
         SECURE_RANDOM_TL.remove();
         PBKDF2_WITH_HMAC_SHA256_FACTORY_TL.remove();
         HMAC_SHA512_TL.remove();
@@ -165,6 +172,19 @@ public final class HMACUtils2 {
         Mac mac = HMAC_SHA512_TL.get();
         mac.init(new SecretKeySpec(key, HMAC_SHA512));
         return encodeBytesToHex(mac.doFinal(data), true, ByteOrder.BIG_ENDIAN);
+    }
+
+    /**
+     * Unkeyed SHA-512 hash of the data, as uppercase hex.
+     *
+     * @param data the data to hash
+     * @return SHA-512 as 128 uppercase hex characters
+     */
+    public static String hmacSha512AsPlainText(byte[] data) {
+        if (data == null) {
+            throw new IllegalArgumentException("data must not be null");
+        }
+        return encodeBytesToHex(MESSAGE_DIGEST_SHA512_TL.get().digest(data), true, ByteOrder.BIG_ENDIAN);
     }
 
     /**
