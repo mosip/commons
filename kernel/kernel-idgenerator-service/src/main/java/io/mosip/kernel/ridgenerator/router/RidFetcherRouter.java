@@ -34,7 +34,7 @@ import io.vertx.ext.web.RoutingContext;
 /**
  * Vert.x router for {@code GET /v1/ridgenerator/generate/rid/{centerid}/{machineid}}.
  * <p>
- * Requires {@code REGISTRATION_PROCESSOR} when an auth adapter is on the classpath.
+ * Requires a configured RID generation role when an auth adapter is on the classpath.
  * Success and MOSIP errors are HTTP 200 JSON {@code ResponseWrapper} bodies.
  * </p>
  */
@@ -46,6 +46,9 @@ public class RidFetcherRouter {
 	 */
 	@Value("${mosip.kernel.rid.get_executor_pool:400}")
 	private int workerExecutorPool;
+
+	@Value("${mosip.role.kernel.getgenerateridcenteridmachineid:REGISTRATION_PROCESSOR}")
+	private String[] ridGenerationRoles;
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(RidFetcherRouter.class);
 
@@ -69,7 +72,7 @@ public class RidFetcherRouter {
 		Router router = Router.router(vertx);
 		if (authHandler != null) {
 			authHandler.addAuthFilter(router, "/generate/rid/:centerid/:machineid", HttpMethod.GET,
-					"REGISTRATION_PROCESSOR");
+					String.join(",", ridGenerationRoles));
 		}
 		router.get("/generate/rid/:centerid/:machineid").handler(routingContext -> {
 			routingContext.response().headers().add("Content-Type", "application/json");
