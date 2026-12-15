@@ -17,7 +17,7 @@ import javax.crypto.spec.PBEKeySpec;
 import javax.crypto.spec.SecretKeySpec;
 
 /**
- * Thread-safe SHA-256 digest, HMAC-SHA512, salt, and Base64 helpers.
+ * Thread-safe SHA-256 / SHA-512 digest, HMAC-SHA512, salt, and Base64 helpers.
  * <p>
  * Contract: uses thread-local {@link MessageDigest} instances. PBKDF2 iteration
  * count is {@code 27500} unless env {@code hashiteration} is a larger integer.
@@ -31,12 +31,17 @@ public final class HMACUtils2 {
     /**
      * SHA-256 Algorithm
      */
-    private static final String HASH_ALGORITHM_NAME = "SHA-256";
+    private static final String HASH_ALGORITHM_NAME_SHA_256 = "SHA-256";
+
+    /**
+     * SHA-512 Algorithm
+     */
+    private static final String HASH_ALGORITHM_NAME_SHA_512 = "SHA-512";
 
     /**
      * HMAC-SHA512 JCE algorithm name.
      */
-    private static final String HMAC_SHA512 = "HmacSHA512";
+    private static final String HASH_ALGORITHM_NAME_HMAC_SHA_512 = "HmacSHA512";
 
     // lookup array for converting byte to hex
     private static final char[] LOOKUP_TABLE_LOWER = new char[] { 0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38,
@@ -45,7 +50,8 @@ public final class HMACUtils2 {
             0x39, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46 };
 
     // Thread-local digests (MessageDigest is NOT thread-safe)
-    private static final ThreadLocal<MessageDigest> MESSAGE_DIGEST_SHA256_TL = ThreadLocal.withInitial(() -> getDigest(HASH_ALGORITHM_NAME));
+    private static final ThreadLocal<MessageDigest> MESSAGE_DIGEST_SHA256_TL = ThreadLocal.withInitial(() -> getDigest(HASH_ALGORITHM_NAME_SHA_256));
+    private static final ThreadLocal<MessageDigest> MESSAGE_DIGEST_SHA512_TL = ThreadLocal.withInitial(() -> getDigest(HASH_ALGORITHM_NAME_SHA_512));
     private static final ThreadLocal<SecureRandom> SECURE_RANDOM_TL =
             ThreadLocal.withInitial(SecureRandom::new);
 
@@ -64,9 +70,9 @@ public final class HMACUtils2 {
     // Mac is not thread-safe; keep one instance per thread, as this class already does for MessageDigest
     private static final ThreadLocal<Mac> HMAC_SHA512_TL = ThreadLocal.withInitial(() -> {
         try {
-            return Mac.getInstance(HMAC_SHA512);
+            return Mac.getInstance(HASH_ALGORITHM_NAME_HMAC_SHA_512);
         } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(HMAC_SHA512 + " not available", e);
+            throw new IllegalStateException(HASH_ALGORITHM_NAME_HMAC_SHA_512 + " not available", e);
         }
     });
 
@@ -96,11 +102,12 @@ public final class HMACUtils2 {
     }
 
     /**
-     * Drops this thread's cached digest, HMAC, PRNG, and PBKDF2 factory so pooled threads
+     * Drops this thread's cached digests, HMAC, PRNG, and PBKDF2 factory so pooled threads
      * do not retain them after the request ends.
      */
     public static void removeThreadLocals() {
         MESSAGE_DIGEST_SHA256_TL.remove();
+        MESSAGE_DIGEST_SHA512_TL.remove();
         SECURE_RANDOM_TL.remove();
         PBKDF2_WITH_HMAC_SHA256_FACTORY_TL.remove();
         HMAC_SHA512_TL.remove();
@@ -114,7 +121,22 @@ public final class HMACUtils2 {
      * @throws NoSuchAlgorithmException unused; digest is created at class init
      */
     public static byte[] generateHash(final byte[] bytes) throws NoSuchAlgorithmException {
-        return MESSAGE_DIGEST_SHA256_TL.get().digest(bytes);
+        MessageDigest digest = MESSAGE_DIGEST_SHA256_TL.get();
+        digest.reset();
+        return digest.digest(bytes);
+    }
+
+    /**
+     * SHA-512 digests {@code bytes}.
+     *
+     * @param bytes never-null input
+     * @return never-null 64-byte digest
+     * @throws NoSuchAlgorithmException unused; digest is created at class init
+     */
+    public static byte[] generateHashSha512(final byte[] bytes) throws NoSuchAlgorithmException {
+        MessageDigest digest = MESSAGE_DIGEST_SHA512_TL.get();
+        digest.reset();
+        return digest.digest(bytes);
     }
 
     /**
@@ -146,6 +168,17 @@ public final class HMACUtils2 {
     }
 
     /**
+     * SHA-512 digests {@code bytes} and returns uppercase hex.
+     *
+     * @param bytes never-null input
+     * @return never-null uppercase hex digest (128 characters)
+     * @throws NoSuchAlgorithmException unused; digest is created at class init
+     */
+    public static String sha512DigestAsPlainText(final byte[] bytes) throws NoSuchAlgorithmException {
+        return encodeBytesToHex(generateHashSha512(bytes), true, ByteOrder.BIG_ENDIAN);
+    }
+
+    /**
      * Keyed hash (HMAC-SHA512) of the data, as uppercase hex.
      * The key belongs to the caller: each module/purpose must supply its own secret key.
      * Never call this with a key shared across modules.
@@ -157,13 +190,13 @@ public final class HMACUtils2 {
      */
     public static String hmacSha512AsPlainText(byte[] key, byte[] data) throws InvalidKeyException {
         if (key == null) {
-            throw new InvalidKeyException(HMAC_SHA512 + " key must not be null");
+            throw new InvalidKeyException(HASH_ALGORITHM_NAME_HMAC_SHA_512 + " key must not be null");
         }
         if (data == null) {
             throw new IllegalArgumentException("data must not be null");
         }
         Mac mac = HMAC_SHA512_TL.get();
-        mac.init(new SecretKeySpec(key, HMAC_SHA512));
+        mac.init(new SecretKeySpec(key, HASH_ALGORITHM_NAME_HMAC_SHA_512));
         return encodeBytesToHex(mac.doFinal(data), true, ByteOrder.BIG_ENDIAN);
     }
 
