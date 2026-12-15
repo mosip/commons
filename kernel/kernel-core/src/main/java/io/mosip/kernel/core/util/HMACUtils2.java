@@ -31,17 +31,17 @@ public final class HMACUtils2 {
     /**
      * SHA-256 Algorithm
      */
-    private static final String HASH_ALGORITHM_NAME = "SHA-256";
+    private static final String HASH_ALGORITHM_NAME_SHA_256 = "SHA-256";
 
     /**
      * SHA-512 Algorithm
      */
-    private static final String SHA_512 = "SHA-512";
+    private static final String HASH_ALGORITHM_NAME_SHA_512 = "SHA-512";
 
     /**
      * HMAC-SHA512 JCE algorithm name.
      */
-    private static final String HMAC_SHA512 = "HmacSHA512";
+    private static final String HASH_ALGORITHM_NAME_HMAC_SHA_512 = "HmacSHA512";
 
     // lookup array for converting byte to hex
     private static final char[] LOOKUP_TABLE_LOWER = new char[] { 0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38,
@@ -50,8 +50,8 @@ public final class HMACUtils2 {
             0x39, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46 };
 
     // Thread-local digests (MessageDigest is NOT thread-safe)
-    private static final ThreadLocal<MessageDigest> MESSAGE_DIGEST_SHA256_TL = ThreadLocal.withInitial(() -> getDigest(HASH_ALGORITHM_NAME));
-    private static final ThreadLocal<MessageDigest> MESSAGE_DIGEST_SHA512_TL = ThreadLocal.withInitial(() -> getDigest(SHA_512));
+    private static final ThreadLocal<MessageDigest> MESSAGE_DIGEST_SHA256_TL = ThreadLocal.withInitial(() -> getDigest(HASH_ALGORITHM_NAME_SHA_256));
+    private static final ThreadLocal<MessageDigest> MESSAGE_DIGEST_SHA512_TL = ThreadLocal.withInitial(() -> getDigest(HASH_ALGORITHM_NAME_SHA_512));
     private static final ThreadLocal<SecureRandom> SECURE_RANDOM_TL =
             ThreadLocal.withInitial(SecureRandom::new);
 
@@ -70,9 +70,9 @@ public final class HMACUtils2 {
     // Mac is not thread-safe; keep one instance per thread, as this class already does for MessageDigest
     private static final ThreadLocal<Mac> HMAC_SHA512_TL = ThreadLocal.withInitial(() -> {
         try {
-            return Mac.getInstance(HMAC_SHA512);
+            return Mac.getInstance(HASH_ALGORITHM_NAME_HMAC_SHA_512);
         } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(HMAC_SHA512 + " not available", e);
+            throw new IllegalStateException(HASH_ALGORITHM_NAME_HMAC_SHA_512 + " not available", e);
         }
     });
 
@@ -188,13 +188,13 @@ public final class HMACUtils2 {
      */
     public static String hmacSha512AsPlainText(byte[] key, byte[] data) throws InvalidKeyException {
         if (key == null) {
-            throw new InvalidKeyException(HMAC_SHA512 + " key must not be null");
+            throw new InvalidKeyException(HASH_ALGORITHM_NAME_HMAC_SHA_512 + " key must not be null");
         }
         if (data == null) {
             throw new IllegalArgumentException("data must not be null");
         }
         Mac mac = HMAC_SHA512_TL.get();
-        mac.init(new SecretKeySpec(key, HMAC_SHA512));
+        mac.init(new SecretKeySpec(key, HASH_ALGORITHM_NAME_HMAC_SHA_512));
         return encodeBytesToHex(mac.doFinal(data), true, ByteOrder.BIG_ENDIAN);
     }
 
