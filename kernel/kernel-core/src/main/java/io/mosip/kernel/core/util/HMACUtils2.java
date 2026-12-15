@@ -121,7 +121,9 @@ public final class HMACUtils2 {
      * @throws NoSuchAlgorithmException unused; digest is created at class init
      */
     public static byte[] generateHash(final byte[] bytes) throws NoSuchAlgorithmException {
-        return MESSAGE_DIGEST_SHA256_TL.get().digest(bytes);
+        MessageDigest digest = MESSAGE_DIGEST_SHA256_TL.get();
+        digest.reset();
+        return digest.digest(bytes);
     }
 
     /**
@@ -172,7 +174,7 @@ public final class HMACUtils2 {
      * @return never-null uppercase hex digest (128 characters)
      * @throws NoSuchAlgorithmException unused; digest is created at class init
      */
-    public static String digestAsPlainTextSha512(final byte[] bytes) throws NoSuchAlgorithmException {
+    public static String sha512DigestAsPlainText(final byte[] bytes) throws NoSuchAlgorithmException {
         return encodeBytesToHex(generateHashSha512(bytes), true, ByteOrder.BIG_ENDIAN);
     }
 
