@@ -48,12 +48,19 @@ public class HMACUtilsTest {
 	}
 
 	@Test
-	public void testHmacSha512AsPlainTextUnkeyed() {
-		String hex = HMACUtils2.hmacSha512AsPlainText("test".getBytes());
+	public void testGenerateHashSha512() throws NoSuchAlgorithmException {
+		byte[] hash = HMACUtils2.generateHashSha512("test".getBytes());
+		assertNotNull(hash);
+		assertEquals(64, hash.length);
+	}
+
+	@Test
+	public void testDigestAsPlainTextSha512() throws NoSuchAlgorithmException {
+		String hex = HMACUtils2.digestAsPlainTextSha512("test".getBytes());
 		assertEquals(128, hex.length());
 		assertEquals("EE26B0DD4AF7E749AA1A8EE3C10AE9923F618980772E473F8819A5D4940E0DB2"
 				+ "7AC185F8A0E1D5F84F88BC887FD67B143732C304CC5FA9AD8E6F57F50028A8FF", hex);
-		assertEquals(hex, HMACUtils2.hmacSha512AsPlainText("test".getBytes()));
+		assertEquals(hex, HMACUtils2.digestAsPlainTextSha512("test".getBytes()));
 	}
 
 	@Test
@@ -68,20 +75,15 @@ public class HMACUtilsTest {
 	}
 
 	@Test
-	public void testHmacSha512AsPlainTextKeyedDiffersFromUnkeyed() throws InvalidKeyException {
+	public void testHmacSha512AsPlainTextDiffersFromSha512Digest() throws Exception {
 		byte[] data = "test".getBytes();
 		byte[] key = "0123456789abcdef0123456789abcdef".getBytes();
-		assertNotEquals(HMACUtils2.hmacSha512AsPlainText(data), HMACUtils2.hmacSha512AsPlainText(key, data));
+		assertNotEquals(HMACUtils2.digestAsPlainTextSha512(data), HMACUtils2.hmacSha512AsPlainText(key, data));
 	}
 
 	@Test(expected = InvalidKeyException.class)
 	public void testHmacSha512AsPlainTextNullKey() throws InvalidKeyException {
 		HMACUtils2.hmacSha512AsPlainText(null, "test".getBytes());
-	}
-
-	@Test(expected = IllegalArgumentException.class)
-	public void testHmacSha512AsPlainTextNullDataUnkeyed() {
-		HMACUtils2.hmacSha512AsPlainText((byte[]) null);
 	}
 
 	@Test(expected = IllegalArgumentException.class)

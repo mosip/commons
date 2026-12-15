@@ -125,6 +125,19 @@ public final class HMACUtils2 {
     }
 
     /**
+     * SHA-512 digests {@code bytes}.
+     *
+     * @param bytes never-null input
+     * @return never-null 64-byte digest
+     * @throws NoSuchAlgorithmException unused; digest is created at class init
+     */
+    public static byte[] generateHashSha512(final byte[] bytes) throws NoSuchAlgorithmException {
+        MessageDigest digest = MESSAGE_DIGEST_SHA512_TL.get();
+        digest.reset();
+        return digest.digest(bytes);
+    }
+
+    /**
      * SHA-256 digests {@code pwd} then {@code salt} and returns uppercase hex.
      *
      * @param pwd  never-null password bytes
@@ -153,6 +166,17 @@ public final class HMACUtils2 {
     }
 
     /**
+     * SHA-512 digests {@code bytes} and returns uppercase hex.
+     *
+     * @param bytes never-null input
+     * @return never-null uppercase hex digest (128 characters)
+     * @throws NoSuchAlgorithmException unused; digest is created at class init
+     */
+    public static String digestAsPlainTextSha512(final byte[] bytes) throws NoSuchAlgorithmException {
+        return encodeBytesToHex(generateHashSha512(bytes), true, ByteOrder.BIG_ENDIAN);
+    }
+
+    /**
      * Keyed hash (HMAC-SHA512) of the data, as uppercase hex.
      * The key belongs to the caller: each module/purpose must supply its own secret key.
      * Never call this with a key shared across modules.
@@ -172,19 +196,6 @@ public final class HMACUtils2 {
         Mac mac = HMAC_SHA512_TL.get();
         mac.init(new SecretKeySpec(key, HMAC_SHA512));
         return encodeBytesToHex(mac.doFinal(data), true, ByteOrder.BIG_ENDIAN);
-    }
-
-    /**
-     * Unkeyed SHA-512 hash of the data, as uppercase hex.
-     *
-     * @param data the data to hash
-     * @return SHA-512 as 128 uppercase hex characters
-     */
-    public static String hmacSha512AsPlainText(byte[] data) {
-        if (data == null) {
-            throw new IllegalArgumentException("data must not be null");
-        }
-        return encodeBytesToHex(MESSAGE_DIGEST_SHA512_TL.get().digest(data), true, ByteOrder.BIG_ENDIAN);
     }
 
     /**
