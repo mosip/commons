@@ -2,7 +2,7 @@ apiVersion: v2
 name: config-server
 description: A Helm chart for configuration of MOSIP modules
 type: application
-version: 1.4.1-SNAPSHOT
+version: 1.4.0-SNAPSHOT
 appVersion: 1.1.2
 dependencies:
   - name: common

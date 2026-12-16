@@ -160,10 +160,10 @@ Recommended for users who want a quick, ready-to-use setup — testers, students
 Pull the latest pre-built images from Docker Hub using the following commands:
 
 ```text
-docker pull mosipid/kernel-notification-service:1.4.1-SNAPSHOT
-docker pull mosipid/kernel-idgenerator-service:1.4.1-SNAPSHOT
-docker pull mosipid/kernel-config-server:1.4.1-SNAPSHOT
-docker pull mosipid/kernel-auth-service:1.4.1-SNAPSHOT
+docker pull mosipid/kernel-notification-service:1.4.0-SNAPSHOT
+docker pull mosipid/kernel-idgenerator-service:1.4.0-SNAPSHOT
+docker pull mosipid/kernel-config-server:1.4.0-SNAPSHOT
+docker pull mosipid/kernel-auth-service:1.4.0-SNAPSHOT
 ```
 
 #### Option 2: Build Docker Images Locally

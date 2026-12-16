@@ -167,7 +167,7 @@ Windows:
 
 ```bat
 cd kernel\kernel-idgenerator-service
-java -Dspring.profiles.active=local -Dserver.port=8080 -jar target\kernel-idgenerator-service-1.4.1-SNAPSHOT.jar
+java -Dspring.profiles.active=local -Dserver.port=8080 -jar target\kernel-idgenerator-service-1.4.0-SNAPSHOT.jar
 ```
 
 ---
@@ -329,7 +329,7 @@ java -jar \
   -Dspring.profiles.active=<profile> \
   -Dspring.cloud.config.uri=<config-server-url> \
   -Dspring.cloud.config.label=<git-branch> \
-  kernel-idgenerator-service-1.4.1-SNAPSHOT.jar
+  kernel-idgenerator-service-1.4.0-SNAPSHOT.jar
 ```
 
 Example against a local config-server:
@@ -339,7 +339,7 @@ java -jar \
   -Dspring.profiles.active=default \
   -Dspring.cloud.config.uri=http://localhost:51000/config \
   -Dspring.cloud.config.label=master \
-  kernel-idgenerator-service-1.4.1-SNAPSHOT.jar
+  kernel-idgenerator-service-1.4.0-SNAPSHOT.jar
 ```
 
 `bootstrap.properties` already sets `spring.cloud.config.name=application,kernel`, `server.servlet.path=/v1/idgenerator`, and `mosip.kernel.rid.servlet.path=/v1/ridgenerator`.
