@@ -5,7 +5,7 @@ import org.junit.runner.RunWith;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.annotation.DirtiesContext.ClassMode;
 import org.springframework.test.context.ContextConfiguration;
@@ -42,22 +42,23 @@ public class UinGeneratorServiceTest {
 	@Autowired
 	private UinService uinGeneratorServiceImpl;
 
-	@MockBean
+	@MockitoBean
 	private UinRepository uinRepository;
 
-	@MockBean
+	@MockitoBean
 	private RoutingContext routingContext;
 	
-	@MockBean
+	@MockitoBean
 	private SignatureUtil signatureutil;
 
-	@MockBean
+	@MockitoBean
 	private VertxAuthenticationProvider authHandler;
 
 	@Test(expected = UinNotFoundException.class)
 	public void getUinNotFoundTest() {
 
 		Mockito.when(uinRepository.findFirstByStatus("UNUSED")).thenReturn(null);
+		Mockito.when(uinRepository.findFirstByStatusWaiting("UNUSED")).thenReturn(null);
 		uinGeneratorServiceImpl.getUin(null);
 	}
 
@@ -69,6 +70,26 @@ public class UinGeneratorServiceTest {
 		Mockito.when(authHandler.getContextUser(routingContext)).thenReturn(TEST_USER);
 		uinGeneratorServiceImpl.getUin(routingContext);
 
+	}
+
+	@Test
+	public void getUinRetriesAfterSkipLockedMiss() {
+		UinEntity entity = new UinEntity("9723157067", "UNUSED");
+		Mockito.when(uinRepository.findFirstByStatus("UNUSED")).thenReturn(null, entity);
+		Mockito.when(authHandler.getContextUser(routingContext)).thenReturn(TEST_USER);
+		uinGeneratorServiceImpl.getUin(routingContext);
+		Mockito.verify(uinRepository, Mockito.times(2)).findFirstByStatus("UNUSED");
+		Mockito.verify(uinRepository, Mockito.never()).findFirstByStatusWaiting("UNUSED");
+	}
+
+	@Test
+	public void getUinWaitsAfterSkipLockedExhausted() {
+		UinEntity entity = new UinEntity("9723157067", "UNUSED");
+		Mockito.when(uinRepository.findFirstByStatus("UNUSED")).thenReturn(null);
+		Mockito.when(uinRepository.findFirstByStatusWaiting("UNUSED")).thenReturn(entity);
+		Mockito.when(authHandler.getContextUser(routingContext)).thenReturn(TEST_USER);
+		uinGeneratorServiceImpl.getUin(routingContext);
+		Mockito.verify(uinRepository).findFirstByStatusWaiting("UNUSED");
 	}
 
 	@Test(expected = UinNotIssuedException.class)
@@ -100,7 +121,8 @@ public class UinGeneratorServiceTest {
 		UinEntity extEntity = new UinEntity("9723157067", "ISSUED");
 		UinEntity givEntity = new UinEntity("9723157067", "ASSIGNED");
 		Mockito.when(uinRepository.findByUin(Mockito.any())).thenReturn(extEntity);
-		Mockito.when(uinRepository.save(Mockito.any())).thenReturn(givEntity);
+		Mockito.when(uinRepository.updateStatusIfIssued(Mockito.eq("ASSIGNED"), Mockito.anyString(), Mockito.any(),
+				Mockito.eq("9723157067"))).thenReturn(1);
 		Mockito.when(authHandler.getContextUser(routingContext)).thenReturn(TEST_USER);
 		uinGeneratorServiceImpl.updateUinStatus(givEntity, routingContext);
 	}
@@ -110,7 +132,19 @@ public class UinGeneratorServiceTest {
 		UinEntity entity = new UinEntity("9723157067", "ISSUED");
 		UinEntity givEntity = new UinEntity("9723157067", "UNASSIGNED");
 		Mockito.when(uinRepository.findByUin(Mockito.any())).thenReturn(entity);
-		Mockito.when(uinRepository.save(Mockito.any())).thenReturn(givEntity);
+		Mockito.when(uinRepository.updateStatusIfIssued(Mockito.eq("UNUSED"), Mockito.anyString(), Mockito.any(),
+				Mockito.eq("9723157067"))).thenReturn(1);
+		Mockito.when(authHandler.getContextUser(routingContext)).thenReturn(TEST_USER);
+		uinGeneratorServiceImpl.updateUinStatus(givEntity, routingContext);
+	}
+
+	@Test(expected = UinNotIssuedException.class)
+	public void updateUinStatusRejectsWhenIssuedRowAlreadyMoved() {
+		UinEntity extEntity = new UinEntity("9723157067", "ISSUED");
+		UinEntity givEntity = new UinEntity("9723157067", "ASSIGNED");
+		Mockito.when(uinRepository.findByUin(Mockito.any())).thenReturn(extEntity);
+		Mockito.when(uinRepository.updateStatusIfIssued(Mockito.eq("ASSIGNED"), Mockito.anyString(), Mockito.any(),
+				Mockito.eq("9723157067"))).thenReturn(0);
 		Mockito.when(authHandler.getContextUser(routingContext)).thenReturn(TEST_USER);
 		uinGeneratorServiceImpl.updateUinStatus(givEntity, routingContext);
 	}
