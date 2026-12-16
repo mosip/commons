@@ -114,7 +114,8 @@ All database SQL scripts are available in the [db scripts](./db_scripts) directo
 
 
 ### Runtime Dependencies
-`kernel-auth-adapter` (includes former `kernel-openid-bridge-api`) is **built in this reactor** and consumed by notifier / idgenerator / auth-service / authcodeflowproxy. `kernel-smsserviceprovider-msg91` (1.3.1-rc.1) remains an external Maven dependency of `kernel-notification-service`. They are packaged in the service JARs; do not download them at container start.
+`kernel-auth-adapter` is built in this reactor and packaged with the services.
+The notifier downloads the MSG91 provider from Artifactory at container startup.
 
 ### Configuration
 
