@@ -205,7 +205,6 @@
 										<profile>openapi-profile</profile>
 									</profiles>
 									<arguments>
-								<argument>--mosip.kernel.sms.proxy-sms=true</argument>
 										<argument>--server.port=8090</argument>
 										<argument>--server.servlet.path=/app/generic</argument>
 									</arguments>

@@ -6,7 +6,6 @@ import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.context.config.annotation.RefreshScope;
@@ -66,7 +65,6 @@ public class SmsNotificationServiceImpl implements SmsNotification {
      * Utility that performs the asynchronous SMS send through the provider SPI.
      */
     @Autowired
-    @Lazy
     private SmsNotificationUtils smsNotificationUtils;
     
     /**
