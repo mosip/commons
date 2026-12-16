@@ -6,12 +6,12 @@
 	<parent>
 		<groupId>io.mosip.kernel</groupId>
 		<artifactId>kernel-parent</artifactId>
-		<version>1.4.1-SNAPSHOT</version>
+		<version>1.4.0-SNAPSHOT</version>
 		<relativePath>../pom.xml</relativePath>
 	</parent>
 
 	<artifactId>kernel-idgenerator-service</artifactId>
-	<version>1.4.1-SNAPSHOT</version>
+	<version>1.4.0-SNAPSHOT</version>
 	<name>ID generator service</name>
 	<description>Consolidated HTTP service: RID + UIN/VID (servlet paths /v1/ridgenerator, /v1/idgenerator). Depends on kernel-core. PRID generation lives in Pre-Registration.</description>
 	<url>https://github.com/mosip/commons</url>

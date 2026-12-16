@@ -13,7 +13,7 @@
 
 	<groupId>io.mosip.kernel</groupId>
 	<artifactId>kernel-parent</artifactId>
-	<version>1.4.1-SNAPSHOT</version>
+	<version>1.4.0-SNAPSHOT</version>
 	<packaging>pom</packaging>
 
 	<name>kernel</name>
@@ -174,7 +174,7 @@
 		<!-- OpenID / auth modules live in this reactor (moved from mosip-openid-bridge). -->
 		<kernel.auth.adapter.version>${project.version}</kernel.auth.adapter.version>
 		<!-- kernel-ref-impl MSG91 SMS provider. Source: https://central.sonatype.com/artifact/io.mosip.kernel/kernel-smsserviceprovider-msg91 -->
-		<kernel.sms.provider.version>1.4.1-SNAPSHOT</kernel.sms.provider.version>
+		<kernel.sms.provider.version>1.4.0-SNAPSHOT</kernel.sms.provider.version>
 		<!-- LDAP leftovers (PasswordUtil in auth-service KeycloakImpl). Source: https://central.sonatype.com/artifact/org.apache.directory.api/api-all -->
 		<apache.directory.api.version>2.1.8</apache.directory.api.version>
 	</properties>

@@ -7,7 +7,7 @@ if [ $# -ge 1 ] ; then
 fi
 
 NS=kernel
-CHART_VERSION=1.4.1-SNAPSHOT
+CHART_VERSION=1.4.0-SNAPSHOT
 
 echo Create $NS namespace
 kubectl create ns $NS

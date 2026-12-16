@@ -2,7 +2,7 @@ apiVersion: v2
 name: authmanager
 description: A Helm chart for MOSIP Authentication Manager module
 type: application
-version: 1.4.1-SNAPSHOT
+version: 1.4.0-SNAPSHOT
 appVersion: ""
 dependencies:
   - name: common

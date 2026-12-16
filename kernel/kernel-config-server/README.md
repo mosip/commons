@@ -162,7 +162,7 @@ Windows:
 
 ```bat
 cd kernel\kernel-config-server
-java -Dspring.profiles.active=local,native -Dserver.port=51000 -jar target\kernel-config-server-1.4.1-SNAPSHOT.jar
+java -Dspring.profiles.active=local,native -Dserver.port=51000 -jar target\kernel-config-server-1.4.0-SNAPSHOT.jar
 ```
 
 ---
@@ -331,7 +331,7 @@ java -jar \
   -Dencrypt.keyStore.password=<password> \
   -Dencrypt.keyStore.alias=<alias> \
   -Dencrypt.keyStore.secret=<secret> \
-  kernel-config-server-1.4.1-SNAPSHOT.jar
+  kernel-config-server-1.4.0-SNAPSHOT.jar
 ```
 
 ---
