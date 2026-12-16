@@ -173,8 +173,6 @@
 		<kernel.core.version>${project.version}</kernel.core.version>
 		<!-- OpenID / auth modules live in this reactor (moved from mosip-openid-bridge). -->
 		<kernel.auth.adapter.version>${project.version}</kernel.auth.adapter.version>
-		<!-- kernel-ref-impl MSG91 SMS provider. Source: https://central.sonatype.com/artifact/io.mosip.kernel/kernel-smsserviceprovider-msg91 -->
-		<kernel.sms.provider.version>1.4.0-SNAPSHOT</kernel.sms.provider.version>
 		<!-- LDAP leftovers (PasswordUtil in auth-service KeycloakImpl). Source: https://central.sonatype.com/artifact/org.apache.directory.api/api-all -->
 		<apache.directory.api.version>2.1.8</apache.directory.api.version>
 	</properties>
@@ -205,11 +203,6 @@
 				<groupId>io.mosip.kernel</groupId>
 				<artifactId>kernel-auth-adapter</artifactId>
 				<version>${kernel.auth.adapter.version}</version>
-			</dependency>
-			<dependency>
-				<groupId>io.mosip.kernel</groupId>
-				<artifactId>kernel-smsserviceprovider-msg91</artifactId>
-				<version>${kernel.sms.provider.version}</version>
 			</dependency>
 			<dependency>
 				<groupId>org.apache.directory.api</groupId>

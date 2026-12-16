@@ -7,6 +7,7 @@ import io.mosip.kernel.emailnotification.config.LoggerConfiguration;
 import io.mosip.kernel.emailnotification.constant.MailNotifierArgumentErrorConstants;
 import io.mosip.kernel.emailnotification.constant.SmsExceptionConstant;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Profile;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 
@@ -29,6 +30,7 @@ import java.util.*;
  * @since 1.3.0
  */
 @Component
+@Profile("!local & !openapi-profile")
 public class SmsNotificationUtils {
     /**
      * MOSIP logger for SMS send failures on the async executor.
