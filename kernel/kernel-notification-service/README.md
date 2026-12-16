@@ -35,7 +35,8 @@ Stays a **separate JVM** from idgenerator. Do not change `/v1/notifier` without 
 | Local properties | [`src/main/resources/application-local.properties`](src/main/resources/application-local.properties) |
 | Windows script | [`run-local.bat`](run-local.bat) |
 | Linux / macOS script | [`run-local.sh`](run-local.sh) |
-| Maven deps | `kernel-auth-adapter`, `kernel-smsserviceprovider-msg91` (not Docker wget) |
+| Maven dependency | `kernel-auth-adapter` |
+| Runtime dependency | MSG91 provider downloaded from Artifactory |
 
 **Quick health check (after start):**
 
@@ -316,7 +317,11 @@ Provide the following runtime arguments:
 | 4 | `artifactory_url_env` | Optional artifactory (Glowroot, extras) |
 | 5 | `is_glowroot_env` | Optional Glowroot enable flag |
 
-Auth adapter and MSG91 provider are **Maven dependencies**, not Docker `wget` extras.
+The auth adapter is a Maven dependency.
+Container startup downloads the MSG91 provider.
+Set `runtime_dep_url_env` to the directory URL containing
+`kernel-smsserviceprovider-msg91.jar`.
+Startup fails if the variable is unset or the download fails.
 
 Example:
 
