@@ -46,7 +46,7 @@ service:
   externalTrafficPolicy: Cluster
 image:
   registry: docker.io
-  repository: mosipid/kernel-notification-service
+  repository: mosipdev/kernel-notification-service
   tag: 1.4.0-SNAPSHOT
   ## Specify a imagePullPolicy
   ## Defaults to 'Always' if image tag is 'latest', else set to 'IfNotPresent'
@@ -285,7 +285,7 @@ volumePermissions:
   enabled: false
   image:
     registry: docker.io
-    repository: mosipid/os-shell
+    repository: mosipdev/os-shell
     tag: "12-debian-12-r46"
     pullPolicy: Always
     ## Optionally specify an array of imagePullSecrets.

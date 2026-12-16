@@ -194,7 +194,7 @@ macOS / Windows Docker Desktop:
 docker run --rm -p 8091:8091 --name kernel-auth-service -e active_profile_env=local -e spring_config_url_env=http://host.docker.internal:51000 -e spring_config_label_env=master kernel-auth-service
 ```
 
-Hub: `docker pull mosipid/kernel-auth-service:<$version>` then the same `docker run` with that image. Optional: `-e JDK_JAVA_OPTIONS="-Xms512M -Xmx512M"`.
+Hub: `docker pull mosipdev/kernel-auth-service:<$version>` then the same `docker run` with that image. Optional: `-e JDK_JAVA_OPTIONS="-Xms512M -Xmx512M"`.
 
 ---
 

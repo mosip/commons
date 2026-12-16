@@ -161,10 +161,10 @@ Recommended for users who want a quick, ready-to-use setup — testers, students
 Replace `<image-tag>` with the latest compatible tag for each image on Docker Hub.
 
 ```text
-docker pull mosipid/kernel-notification-service:<image-tag>
-docker pull mosipid/kernel-idgenerator-service:<image-tag>
-docker pull mosipid/kernel-config-server:<image-tag>
-docker pull mosipid/kernel-auth-service:<image-tag>
+docker pull mosipdev/kernel-notification-service:<image-tag>
+docker pull mosipdev/kernel-idgenerator-service:<image-tag>
+docker pull mosipdev/kernel-config-server:<image-tag>
+docker pull mosipdev/kernel-auth-service:<image-tag>
 ```
 
 #### Option 2: Build Docker Images Locally
