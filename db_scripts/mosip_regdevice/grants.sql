@@ -2,15 +2,15 @@
 
 GRANT CONNECT
    ON DATABASE :mosipdbname
-   TO :dbuname;
+   TO :dbunameuser;
 
 GRANT USAGE
-   ON SCHEMA regdevice
-   TO :dbuname;
+   ON SCHEMA :dbuname
+   TO :dbunameuser;
 
 GRANT SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES
-   ON ALL TABLES IN SCHEMA regdevice
-   TO :dbuname;
+      ON ALL TABLES IN SCHEMA :dbuname
+          TO :dbunameuser;
 
-ALTER DEFAULT PRIVILEGES IN SCHEMA regdevice
-	GRANT SELECT,INSERT,UPDATE,DELETE,REFERENCES ON TABLES TO :dbuname;
+ALTER DEFAULT PRIVILEGES IN SCHEMA :dbuname
+	GRANT SELECT,INSERT,UPDATE,DELETE,REFERENCES ON TABLES TO :dbunameuser;

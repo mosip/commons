@@ -9,8 +9,8 @@ COMMENT ON DATABASE :mosipdbname IS 'Database to store all registration device m
 
 \c :mosipdbname
 
-DROP SCHEMA IF EXISTS regdevice CASCADE;
-CREATE SCHEMA regdevice;
-ALTER SCHEMA regdevice OWNER TO postgres;
+DROP SCHEMA IF EXISTS :dbuname CASCADE;
+CREATE SCHEMA :dbuname;
+ALTER SCHEMA :dbuname OWNER TO postgres;
 
-ALTER DATABASE :mosipdbname SET search_path TO regdevice,pg_catalog,public;
+ALTER DATABASE :mosipdbname SET search_path TO :dbuname,pg_catalog,public;
