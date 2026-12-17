@@ -1,4 +1,4 @@
-\c mosip_regdevice
+\c :mosipdbname
 
 \ir ddl/regdevice-device_detail.sql
 \ir ddl/regdevice-ftp_chip_detail.sql

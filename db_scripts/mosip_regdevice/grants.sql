@@ -1,17 +1,16 @@
-\c mosip_regdevice 
+\c :mosipdbname
 
 GRANT CONNECT
-   ON DATABASE mosip_regdevice
-   TO regdeviceuser;
+   ON DATABASE :mosipdbname
+   TO :dbuname;
 
 GRANT USAGE
    ON SCHEMA regdevice
-   TO regdeviceuser;
+   TO :dbuname;
 
 GRANT SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES
    ON ALL TABLES IN SCHEMA regdevice
-   TO regdeviceuser;
+   TO :dbuname;
 
-ALTER DEFAULT PRIVILEGES IN SCHEMA regdevice 
-	GRANT SELECT,INSERT,UPDATE,DELETE,REFERENCES ON TABLES TO regdeviceuser;
-
+ALTER DEFAULT PRIVILEGES IN SCHEMA regdevice
+	GRANT SELECT,INSERT,UPDATE,DELETE,REFERENCES ON TABLES TO :dbuname;
