@@ -46,8 +46,8 @@ service:
   externalTrafficPolicy: Cluster
 image:
   registry: docker.io
-  repository: mosipdev/kernel-idgenerator-service
-  tag: 1.4.0-SNAPSHOT
+  repository: mosipqa/kernel-idgenerator-service
+  tag: develop
   ## Specify a imagePullPolicy
   ## Defaults to 'Always' if image tag is 'latest', else set to 'IfNotPresent'
   ## ref: http://kubernetes.io/docs/user-guide/images/#pre-pulling-images
@@ -114,15 +114,16 @@ resources:
   # resources, such as Minikube. If you do want to specify resources, uncomment the following
   # lines, adjust them as necessary, and remove the curly braces after 'resources:'.
   limits:
-    cpu: 500m
+    cpu: 800m
     memory: 3500Mi
   requests:
-    cpu: 250m
-    memory: 2100Mi
+    cpu: 400m
+    memory: 1750Mi
 additionalResources:
   ## Specify any JAVA_OPTS string here. These typically will be specified in conjunction with above resources
   ## Example: java_opts: "-Xms500M -Xmx500M"
-  javaOpts: "-Xms1575M -Xmx1575M"
+  javaOpts: >-
+    -XX:+UseZGC -XX:+ZGenerational -XX:+ZUncommit -XX:+ZProactive -XX:ZUncommitDelay=60 -XX:SoftMaxHeapSize=1800m -Xms1350m -Xmx2000m -XX:+UseContainerSupport -XX:MaxMetaspaceSize=280m -XX:MetaspaceSize=70m -XX:ReservedCodeCacheSize=105m -XX:InitialCodeCacheSize=26m -XX:+UseCodeCacheFlushing -XX:+HeapDumpOnOutOfMemoryError
 ## ref: https://kubernetes.io/docs/tasks/configure-pod-container/security-context/#set-the-security-context-for-a-container
 ## Clamav container already runs as 'mosip' user, so we may not need to enable this
 containerSecurityContext:
@@ -286,7 +287,7 @@ volumePermissions:
   enabled: false
   image:
     registry: docker.io
-    repository: mosipdev/os-shell
+    repository: mosipid/os-shell
     tag: "12-debian-12-r46"
     pullPolicy: Always
     ## Optionally specify an array of imagePullSecrets.
@@ -382,5 +383,3 @@ istio:
   enabled: true
   gateway: istio-system/internal
   prefix: /v1/idgenerator
-  extraPrefixes:
-    - /v1/ridgenerator

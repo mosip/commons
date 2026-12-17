@@ -13,9 +13,5 @@ spec:
   resources:
     requests:
       storage: {{ .Values.volume.size }}
-  {{- if and .Values.volume.nfs.server .Values.volume.nfs.path }}
-  selector:
-    matchLabels:
-      name: {{ .Values.volume.name }}
+  
   {{- end }}
-{{- end }}
