@@ -23,7 +23,7 @@ import org.mockito.Captor;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.dao.DataRetrievalFailureException;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.annotation.DirtiesContext.ClassMode;
@@ -57,19 +57,19 @@ public class VidGeneratorServiceTest {
 	@Autowired
 	private VidService vidService;
 
-	@MockBean
+	@MockitoBean
 	private VidRepository vidRepository;
 
-	@MockBean
+	@MockitoBean
 	private VidAssignedRepository vidAssignedRepository;
 
-	@MockBean
+	@MockitoBean
 	private RoutingContext routingContext;
 
-	@MockBean
+	@MockitoBean
 	private VertxAuthenticationProvider authHandler;
 
-	@MockBean
+	@MockitoBean
 	private RestTemplate restTemplate;
 
 	private List<VidAssignedEntity> expiredButAssignedStatusVAEntities;
@@ -100,6 +100,9 @@ public class VidGeneratorServiceTest {
 
 	@Before
 	public void init() {
+		vidEntityListCaptor = ArgumentCaptor.forClass((Class) List.class);
+		vidAssignedEntityListCaptor = ArgumentCaptor.forClass((Class) List.class);
+		vidAssignedEntityListCaptor2 = ArgumentCaptor.forClass((Class) List.class);
 		availableEntityWithExpiry = new VidEntity("3650694284580734", VidLifecycleStatus.AVAILABLE, null);
 		availableEntity = new VidEntity("3650694284580734", VidLifecycleStatus.AVAILABLE, null);
 		
@@ -186,7 +189,7 @@ public class VidGeneratorServiceTest {
 	public void fetchVidUpdateDataAccessTest() {
 		Mockito.when(vidRepository.findFirstByStatus(VidLifecycleStatus.AVAILABLE)).thenReturn(availableEntity);
 		Mockito.doThrow(new DataRetrievalFailureException("DataBase error occur")).when(vidRepository).updateVid(
-				Mockito.eq(VidLifecycleStatus.ASSIGNED), Mockito.anyString(), Mockito.any(),
+				Mockito.eq(VidLifecycleStatus.ASSIGNED), Mockito.anyString(), Mockito.any(), Mockito.any(),
 				Mockito.eq(availableEntity.getVid()));
 		Mockito.when(authHandler.getContextUser(routingContext)).thenReturn(TEST_USER);
 		vidService.fetchVid(null, routingContext);
@@ -196,7 +199,7 @@ public class VidGeneratorServiceTest {
 	public void fetchVidUpdateExceptionTest() {
 		Mockito.when(vidRepository.findFirstByStatus(VidLifecycleStatus.AVAILABLE)).thenReturn(availableEntity);
 		Mockito.doThrow(new RuntimeException("DataBase error occur")).when(vidRepository).updateVid(
-				Mockito.eq(VidLifecycleStatus.ASSIGNED), Mockito.anyString(), Mockito.any(),
+				Mockito.eq(VidLifecycleStatus.ASSIGNED), Mockito.anyString(), Mockito.any(), Mockito.any(),
 				Mockito.eq(availableEntity.getVid()));
 		Mockito.when(authHandler.getContextUser(routingContext)).thenReturn(TEST_USER);
 		vidService.fetchVid(null, routingContext);
@@ -206,29 +209,41 @@ public class VidGeneratorServiceTest {
 	public void fetchVidTest() {
 		Mockito.when(vidRepository.findFirstByStatus(VidLifecycleStatus.AVAILABLE))
 				.thenReturn(availableEntityWithExpiry);
-		Mockito.when(vidRepository.save(Mockito.any())).thenReturn(availableEntityWithExpiry);
 		Mockito.when(authHandler.getContextUser(routingContext)).thenReturn(TEST_USER);
-		vidService.fetchVid(DateUtils.getUTCCurrentDateTime().plusMonths(20), routingContext);
+		java.time.LocalDateTime expiry = DateUtils.getUTCCurrentDateTime().plusMonths(20);
+		vidService.fetchVid(expiry, routingContext);
+		Mockito.verify(vidRepository).updateVid(Mockito.eq(VidLifecycleStatus.ASSIGNED), Mockito.anyString(),
+				Mockito.any(), Mockito.eq(expiry), Mockito.eq(availableEntityWithExpiry.getVid()));
+	}
+
+	@Test
+	public void fetchVidRetriesAfterSkipLockedMiss() {
+		Mockito.when(vidRepository.findFirstByStatus(VidLifecycleStatus.AVAILABLE))
+				.thenReturn(null, availableEntityWithExpiry);
+		Mockito.when(authHandler.getContextUser(routingContext)).thenReturn(TEST_USER);
+		vidService.fetchVid(null, routingContext);
+		Mockito.verify(vidRepository, Mockito.times(2)).findFirstByStatus(VidLifecycleStatus.AVAILABLE);
 	}
 
 	@Test
 	public void fetchVidCountDataAccessExceptionTest() {
-		Mockito.when(vidRepository.countByStatusAndIsDeletedFalse(VidLifecycleStatus.AVAILABLE))
+		Mockito.when(vidRepository.countByStatusAndIsDeletedFalseLimited(VidLifecycleStatus.AVAILABLE, 5L))
 				.thenThrow(new DataRetrievalFailureException("DataBase error occur"));
 		vidService.fetchVidCount(VidLifecycleStatus.AVAILABLE);
 	}
 
 	@Test
 	public void fetchVidCountsExceptionTest() {
-		Mockito.when(vidRepository.countByStatusAndIsDeletedFalse(VidLifecycleStatus.AVAILABLE))
+		Mockito.when(vidRepository.countByStatusAndIsDeletedFalseLimited(VidLifecycleStatus.AVAILABLE, 5L))
 				.thenThrow(new RuntimeException("DataBase error occur"));
 		vidService.fetchVidCount(VidLifecycleStatus.AVAILABLE);
 	}
 
 	@Test
 	public void fetchVidCountTest() {
-		Mockito.when(vidRepository.countByStatusAndIsDeletedFalse(VidLifecycleStatus.AVAILABLE)).thenReturn(200000L);
-		assertThat(vidService.fetchVidCount(VidLifecycleStatus.AVAILABLE), is(200000L));
+		Mockito.when(vidRepository.countByStatusAndIsDeletedFalseLimited(VidLifecycleStatus.AVAILABLE, 5L))
+				.thenReturn(5L);
+		assertThat(vidService.fetchVidCount(VidLifecycleStatus.AVAILABLE), is(5L));
 	}
 
 	@Test
@@ -326,8 +341,8 @@ public class VidGeneratorServiceTest {
 			Stream.of(nonExpiredButAssignedStatusEntities, expiredButAssignedStatusEntities)
 				.flatMap(Collection::stream)
 				.collect(Collectors.toList());
-		Mockito.when(vidRepository.findByStatusAndIsDeletedFalse(VidLifecycleStatus.ASSIGNED))
-			.thenReturn(validTranserEntities);
+		Mockito.when(vidRepository.findByStatusAndIsDeletedFalse(Mockito.eq(VidLifecycleStatus.ASSIGNED),
+				Mockito.anyInt())).thenReturn(validTranserEntities);
 		Mockito.when(vidAssignedRepository.saveAll(vidAssignedEntityListCaptor.capture()))
 			.thenAnswer(i -> StreamSupport.stream((
 				(List<VidAssignedEntity>) i.getArguments()[0]).spliterator(), false)

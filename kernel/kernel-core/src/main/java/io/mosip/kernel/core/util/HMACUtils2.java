@@ -1,11 +1,9 @@
-/**
- *
- */
 package io.mosip.kernel.core.util;
 
 import io.mosip.kernel.core.util.constant.HMACUtilConstants;
 
 import java.nio.ByteOrder;
+import java.security.InvalidKeyException;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
@@ -13,23 +11,37 @@ import java.security.spec.InvalidKeySpecException;
 import java.security.spec.KeySpec;
 import java.util.Base64;
 
+import javax.crypto.Mac;
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
+import javax.crypto.spec.SecretKeySpec;
 
 /**
- * This class defines the alternate safer HMAC Util to be used in MOSIP Project.
- * The HMAC Util is implemented using desired methods of MessageDigest class of
- * java security package
+ * Thread-safe SHA-256 / SHA-512 digest, HMAC-SHA512, salt, and Base64 helpers.
+ * <p>
+ * Contract: uses thread-local {@link MessageDigest} instances. PBKDF2 iteration
+ * count is {@code 27500} unless env {@code hashiteration} is a larger integer.
+ * Does not perform MOSIP HTTP.
+ * </p>
  *
  * @author Sasikumar Ganesan
- *
  * @since 1.1.4
  */
 public final class HMACUtils2 {
     /**
      * SHA-256 Algorithm
      */
-    private static final String HASH_ALGORITHM_NAME = "SHA-256";
+    private static final String HASH_ALGORITHM_NAME_SHA_256 = "SHA-256";
+
+    /**
+     * SHA-512 Algorithm
+     */
+    private static final String HASH_ALGORITHM_NAME_SHA_512 = "SHA-512";
+
+    /**
+     * HMAC-SHA512 JCE algorithm name.
+     */
+    private static final String HASH_ALGORITHM_NAME_HMAC_SHA_512 = "HmacSHA512";
 
     // lookup array for converting byte to hex
     private static final char[] LOOKUP_TABLE_LOWER = new char[] { 0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38,
@@ -38,7 +50,8 @@ public final class HMACUtils2 {
             0x39, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46 };
 
     // Thread-local digests (MessageDigest is NOT thread-safe)
-    private static final ThreadLocal<MessageDigest> MESSAGE_DIGEST_SHA256_TL = ThreadLocal.withInitial(() -> getDigest(HASH_ALGORITHM_NAME));
+    private static final ThreadLocal<MessageDigest> MESSAGE_DIGEST_SHA256_TL = ThreadLocal.withInitial(() -> getDigest(HASH_ALGORITHM_NAME_SHA_256));
+    private static final ThreadLocal<MessageDigest> MESSAGE_DIGEST_SHA512_TL = ThreadLocal.withInitial(() -> getDigest(HASH_ALGORITHM_NAME_SHA_512));
     private static final ThreadLocal<SecureRandom> SECURE_RANDOM_TL =
             ThreadLocal.withInitial(SecureRandom::new);
 
@@ -53,6 +66,15 @@ public final class HMACUtils2 {
                     throw new RuntimeException("PBKDF2 algorithm not found", e);
                 }
             });
+
+    // Mac is not thread-safe; keep one instance per thread, as this class already does for MessageDigest
+    private static final ThreadLocal<Mac> HMAC_SHA512_TL = ThreadLocal.withInitial(() -> {
+        try {
+            return Mac.getInstance(HASH_ALGORITHM_NAME_HMAC_SHA_512);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(HASH_ALGORITHM_NAME_HMAC_SHA_512 + " not available", e);
+        }
+    });
 
     private static final int DEFAULT_ITERATION_COUNT = 27500;
     private static final int ITERATION_COUNT;
@@ -73,30 +95,57 @@ public final class HMACUtils2 {
         ITERATION_COUNT = envCount;
     }
 
-    /*
-     * No object initialization.
+    /**
+     * Prevents instantiation of this utility.
      */
     private HMACUtils2() {
     }
 
     /**
-     * Performs a digest using the specified array of bytes.
-     *
-     * @param bytes bytes to be hash generation
-     * @return byte[] generated hash bytes
-     * @throws NoSuchAlgorithmException if no algorithm found
+     * Drops this thread's cached digests, HMAC, PRNG, and PBKDF2 factory so pooled threads
+     * do not retain them after the request ends.
      */
-    public static byte[] generateHash(final byte[] bytes) throws NoSuchAlgorithmException {
-        return MESSAGE_DIGEST_SHA256_TL.get().digest(bytes);
+    public static void removeThreadLocals() {
+        MESSAGE_DIGEST_SHA256_TL.remove();
+        MESSAGE_DIGEST_SHA512_TL.remove();
+        SECURE_RANDOM_TL.remove();
+        PBKDF2_WITH_HMAC_SHA256_FACTORY_TL.remove();
+        HMAC_SHA512_TL.remove();
     }
 
     /**
-     * Return the digest as a plain text with Salt
+     * SHA-256 digests {@code bytes}.
      *
-     * @param pwd digest bytes
-     * @param salt  digest bytes
-     * @return String converted digest as plain text
-     * @throws NoSuchAlgorithmException if no algorithm found
+     * @param bytes never-null input
+     * @return never-null 32-byte digest
+     * @throws NoSuchAlgorithmException unused; digest is created at class init
+     */
+    public static byte[] generateHash(final byte[] bytes) throws NoSuchAlgorithmException {
+        MessageDigest digest = MESSAGE_DIGEST_SHA256_TL.get();
+        digest.reset();
+        return digest.digest(bytes);
+    }
+
+    /**
+     * SHA-512 digests {@code bytes}.
+     *
+     * @param bytes never-null input
+     * @return never-null 64-byte digest
+     * @throws NoSuchAlgorithmException unused; digest is created at class init
+     */
+    public static byte[] generateHashSha512(final byte[] bytes) throws NoSuchAlgorithmException {
+        MessageDigest digest = MESSAGE_DIGEST_SHA512_TL.get();
+        digest.reset();
+        return digest.digest(bytes);
+    }
+
+    /**
+     * SHA-256 digests {@code pwd} then {@code salt} and returns uppercase hex.
+     *
+     * @param pwd  never-null password bytes
+     * @param salt never-null salt bytes
+     * @return never-null uppercase hex digest
+     * @throws NoSuchAlgorithmException unused; digest is created at class init
      */
     public static String digestAsPlainTextWithSalt(final byte[] pwd, final byte[] salt)
             throws NoSuchAlgorithmException {
@@ -108,30 +157,63 @@ public final class HMACUtils2 {
     }
 
     /**
-     * Return the digest as a plain text
+     * SHA-256 digests {@code bytes} and returns uppercase hex.
      *
-     * @param bytes digest bytes
-     * @return String converted digest as plain text
-     * @throws NoSuchAlgorithmException
+     * @param bytes never-null input
+     * @return never-null uppercase hex digest
+     * @throws NoSuchAlgorithmException unused; digest is created at class init
      */
     public static String digestAsPlainText(final byte[] bytes) throws NoSuchAlgorithmException {
         return encodeBytesToHex(generateHash(bytes), true, ByteOrder.BIG_ENDIAN);
     }
 
     /**
-     * Generate Random Salt (with default 16 bytes of length).
+     * SHA-512 digests {@code bytes} and returns uppercase hex.
      *
-     * @return Random Salt
+     * @param bytes never-null input
+     * @return never-null uppercase hex digest (128 characters)
+     * @throws NoSuchAlgorithmException unused; digest is created at class init
+     */
+    public static String sha512DigestAsPlainText(final byte[] bytes) throws NoSuchAlgorithmException {
+        return encodeBytesToHex(generateHashSha512(bytes), true, ByteOrder.BIG_ENDIAN);
+    }
+
+    /**
+     * Keyed hash (HMAC-SHA512) of the data, as uppercase hex.
+     * The key belongs to the caller: each module/purpose must supply its own secret key.
+     * Never call this with a key shared across modules.
+     *
+     * @param key  the caller's secret key
+     * @param data the data to hash
+     * @return HMAC-SHA512 as 128 uppercase hex characters
+     * @throws InvalidKeyException if the key is null
+     */
+    public static String hmacSha512AsPlainText(byte[] key, byte[] data) throws InvalidKeyException {
+        if (key == null) {
+            throw new InvalidKeyException(HASH_ALGORITHM_NAME_HMAC_SHA_512 + " key must not be null");
+        }
+        if (data == null) {
+            throw new IllegalArgumentException("data must not be null");
+        }
+        Mac mac = HMAC_SHA512_TL.get();
+        mac.init(new SecretKeySpec(key, HASH_ALGORITHM_NAME_HMAC_SHA_512));
+        return encodeBytesToHex(mac.doFinal(data), true, ByteOrder.BIG_ENDIAN);
+    }
+
+    /**
+     * Returns 16 cryptographically random salt bytes.
+     *
+     * @return never-null 16-byte salt
      */
     public static byte[] generateSalt() {
         return generateSalt(16);
     }
 
     /**
-     * Generate Random Salt (with given length)
+     * Returns {@code bytes} cryptographically random salt bytes.
      *
-     * @param bytes length of random salt
-     * @return Random Salt of given length
+     * @param bytes salt length; must be positive
+     * @return never-null salt of length {@code bytes}
      */
     public static byte[] generateSalt(int bytes) {
         byte[] randomBytes = new byte[bytes];
@@ -140,26 +222,33 @@ public final class HMACUtils2 {
     }
 
     /**
-     * Encodes to BASE64 String
+     * Encodes {@code data} as standard Base64.
      *
-     * @param data data to encode
-     * @return encoded data
+     * @param data never-null bytes to encode
+     * @return never-null Base64 string
      */
     public static String encodeBase64String(byte[] data) {
         return BASE64_ENCODER.encodeToString(data);
     }
 
     /**
-     * Decodes from BASE64
+     * Decodes standard Base64 text.
      *
-     * @param data data to decode
-     * @return decoded data
+     * @param data never-null Base64 text
+     * @return never-null decoded bytes
      */
     public static byte[] decodeBase64(String data) {
         return BASE64_DECODER.decode(data);
     }
 
 
+    /**
+     * PBKDF2-encodes {@code password} with Base64 {@code salt}.
+     *
+     * @param password never-null password
+     * @param salt     never-null Base64-encoded salt
+     * @return never-null Base64-encoded derived key
+     */
     private static String encode(String password, byte[] salt) {
         KeySpec spec = new PBEKeySpec(password.toCharArray(), Base64.getDecoder().decode(salt), ITERATION_COUNT, 512);
         try {
@@ -172,6 +261,14 @@ public final class HMACUtils2 {
         }
     }
 
+    /**
+     * Encodes {@code byteArray} as hex using {@code byteOrder}.
+     *
+     * @param byteArray never-null bytes
+     * @param upperCase {@code true} for A-F, {@code false} for a-f
+     * @param byteOrder never-null {@link ByteOrder#BIG_ENDIAN} or {@link ByteOrder#LITTLE_ENDIAN}
+     * @return never-null hex string of length {@code byteArray.length * 2}
+     */
     public static String encodeBytesToHex(byte[] byteArray, boolean upperCase, ByteOrder byteOrder) {
         final int len = byteArray.length;
 
@@ -194,6 +291,13 @@ public final class HMACUtils2 {
         return new String(buffer);
     }
 
+    /**
+     * Returns a {@link MessageDigest} for {@code algo}.
+     *
+     * @param algo never-null JCA algorithm name
+     * @return never-null digest instance
+     * @throws io.mosip.kernel.core.exception.NoSuchAlgorithmException when the algorithm is unavailable
+     */
     private static MessageDigest getDigest(String algo) {
         try {
             return MessageDigest.getInstance(algo);
