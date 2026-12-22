@@ -1,6 +1,6 @@
 apiVersion: v2
-name: ridgenerator
-description: A Helm chart for MOSIP RIDgenerator module
+name: authmanager
+description: A Helm chart for MOSIP Authentication Manager module
 type: application
 version: 0.0.1-develop
 appVersion: ""
@@ -13,7 +13,8 @@ dependencies:
 home: https://mosip.io
 keywords:
   - mosip
-  - ridgenerator
+  - auth
+  - authmanager
   - kernel
 maintainers:
   - email: info@mosip.io

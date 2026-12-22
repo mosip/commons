@@ -1,30 +1,30 @@
 {{/*
 Return the proper  image name
 */}}
-{{- define "pridgenerator.image" -}}
+{{- define "authmanager.image" -}}
 {{ include "common.images.image" (dict "imageRoot" .Values.image "global" .Values.global) }}
 {{- end -}}
 
 {{/*
 Return the proper image name (for the init container volume-permissions image)
 */}}
-{{- define "pridgenerator.volumePermissions.image" -}}
+{{- define "authmanager.volumePermissions.image" -}}
 {{- include "common.images.image" ( dict "imageRoot" .Values.volumePermissions.image "global" .Values.global ) -}}
 {{- end -}}
 
 {{/*
 Return the proper Docker Image Registry Secret Names
 */}}
-{{- define "pridgenerator.imagePullSecrets" -}}
+{{- define "authmanager.imagePullSecrets" -}}
 {{- include "common.images.pullSecrets" (dict "images" (list .Values.image .Values.volumePermissions.image) "global" .Values.global) -}}
 {{- end -}}
 
 {{/*
 Create the name of the service account to use
 */}}
-{{- define "pridgenerator.serviceAccountName" -}}
+{{- define "authmanager.serviceAccountName" -}}
 {{- if .Values.serviceAccount.create -}}
-    {{ default (printf "%s" (include "common.names.fullname" .)) .Values.serviceAccount.name }}
+    {{ default (printf "%s-foo" (include "common.names.fullname" .)) .Values.serviceAccount.name }}
 {{- else -}}
     {{ default "default" .Values.serviceAccount.name }}
 {{- end -}}
@@ -33,10 +33,10 @@ Create the name of the service account to use
 {{/*
 Compile all warnings into a single message.
 */}}
-{{- define "pridgenerator.validateValues" -}}
+{{- define "authmanager.validateValues" -}}
 {{- $messages := list -}}
-{{- $messages := append $messages (include "pridgenerator.validateValues.foo" .) -}}
-{{- $messages := append $messages (include "pridgenerator.validateValues.bar" .) -}}
+{{- $messages := append $messages (include "authmanager.validateValues.foo" .) -}}
+{{- $messages := append $messages (include "authmanager.validateValues.bar" .) -}}
 {{- $messages := without $messages "" -}}
 {{- $message := join "\n" $messages -}}
 
@@ -48,7 +48,7 @@ Compile all warnings into a single message.
 {{/*
 Return podAnnotations
 */}}
-{{- define "pridgenerator.podAnnotations" -}}
+{{- define "authmanager.podAnnotations" -}}
 {{- if .Values.podAnnotations }}
 {{ include "common.tplvalues.render" (dict "value" .Values.podAnnotations "context" $) }}
 {{- end }}
@@ -56,5 +56,3 @@ Return podAnnotations
 {{ include "common.tplvalues.render" (dict "value" .Values.metrics.podAnnotations "context" $) }}
 {{- end }}
 {{- end -}}
-
-
