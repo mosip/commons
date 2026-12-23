@@ -6,12 +6,12 @@
 	<parent>
 		<groupId>io.mosip.kernel</groupId>
 		<artifactId>kernel-parent</artifactId>
-		<version>1.4.0-SNAPSHOT</version>
+		<version>1.5.0-SNAPSHOT</version>
 		<relativePath>../pom.xml</relativePath>
 	</parent>
 
 	<artifactId>kernel-auth-adapter</artifactId>
-	<version>1.4.0-SNAPSHOT</version>
+	<version>1.5.0-SNAPSHOT</version>
 	<packaging>jar</packaging>
 	<name>common auth adapter</name>
 	<description>Spring Security adapter for MOSIP services (includes OpenID bridge API DTOs/SPIs formerly kernel-openid-bridge-api)</description>
