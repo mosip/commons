@@ -7,7 +7,7 @@ if [ $# -ge 1 ] ; then
 fi
 
 NS=config-server
-CHART_VERSION=0.0.2-develop
+CHART_VERSION=1.4.0-develop
 
 read -p "Is conf-secrets module installed?(Y/n) " conf_installed
 
