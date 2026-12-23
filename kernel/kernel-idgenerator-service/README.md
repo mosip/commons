@@ -59,7 +59,7 @@ HTTP starts **after** the local UIN/VID pools are filled. `start` waits up to 18
 
 | Tool | Version / notes |
 |------|-----------------|
-| JDK | **21** (`JAVA_HOME` set) |
+| JDK | **25** (`JAVA_HOME` set) |
 | Maven | **3.9+** |
 | OS | Windows 10/11, Linux, or macOS |
 | Optional | `curl` (smoke checks) |
@@ -185,12 +185,12 @@ Import the **`kernel`** Maven project (open `commons/kernel` or load `kernel/pom
 | Main class | `io.mosip.kernel.idgenerator.IDGeneratorVertxApplication` |
 | VM options | `-Dspring.profiles.active=local -Dserver.port=8080` |
 | Working directory | `kernel/kernel-idgenerator-service` |
-| JDK | 21 |
+| JDK | 25 |
 
 ### IntelliJ IDEA
 
 1. **File → Open** → `commons/kernel` (or repo root, then open the `kernel` module).
-2. Wait for Maven import; select **JDK 21**.
+2. Wait for Maven import; select **JDK 25**.
 3. Open `IDGeneratorVertxApplication.java`.
 4. **Run → Edit Configurations… → + → Application**
    - Name: `kernel-idgenerator-service (local)`
@@ -205,7 +205,7 @@ Optional: Maven tool window → `kernel-idgenerator-service` → Plugins → `sp
 ### Eclipse / STS
 
 1. **File → Import → Existing Maven Projects** → select `commons/kernel`.
-2. Set **Java 21** (**Project → Properties → Java Build Path / Java Compiler**).
+2. Set **Java 25** (**Project → Properties → Java Build Path / Java Compiler**).
 3. Right-click `IDGeneratorVertxApplication` → **Run As → Run Configurations… → Java Application**
    - Main class: `io.mosip.kernel.idgenerator.IDGeneratorVertxApplication`
    - **Arguments → VM arguments:** `-Dspring.profiles.active=local -Dserver.port=8080`
@@ -216,7 +216,7 @@ Optional: Maven tool window → `kernel-idgenerator-service` → Plugins → `sp
 
 1. Install **Extension Pack for Java** (and optionally **Spring Boot Extension Pack**).
 2. Open the `commons` folder (or `kernel`).
-3. Let Java import Maven; select **JDK 21** if prompted.
+3. Let Java import Maven; select **JDK 25** if prompted.
 4. Add `.vscode/launch.json`:
 
 ```json
@@ -311,7 +311,7 @@ Retain the stated values unless a product change asks otherwise.
 | Symptom | What to do |
 |---------|------------|
 | `Port 8080 was already in use` | `run-local.bat stop` / `./run-local.sh stop`, or free the port |
-| Wrong Java / build fails | Confirm `java -version` is 21; set `JAVA_HOME` |
+| Wrong Java / build fails | Confirm `java -version` is 25; set `JAVA_HOME` |
 | IDE cannot find main class | Reimport Maven; build `kernel-idgenerator-service` first |
 | Health not reachable | Wait for `Deployed verticle HttpServerVerticle` in `.local/logs/idgenerator.log` (pool fill can take a minute) |
 | `Retrieving configuration from Spring-Config-Server` then a warn | Expected locally when `spring.cloud.config.uri` is unset; the process falls back to classpath `application-local.properties` |

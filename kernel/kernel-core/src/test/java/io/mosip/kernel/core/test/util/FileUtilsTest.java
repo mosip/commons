@@ -63,6 +63,30 @@ public class FileUtilsTest {
 	@Rule
 	public TemporaryFolder folder = new TemporaryFolder();
 
+	private File missingPath() {
+		return missingPath("missing-path");
+	}
+
+	private File missingPath(String name) {
+		return new File(folder.getRoot(), name);
+	}
+
+	private File directoryPath() throws IOException {
+		try {
+			return folder.newFolder();
+		} catch (java.io.IOException e) {
+			throw new IOException(null, null, e.getCause());
+		}
+	}
+
+	private File existingFilePath() throws IOException {
+		try {
+			return folder.newFile();
+		} catch (java.io.IOException e) {
+			throw new IOException(null, null, e.getCause());
+		}
+	}
+
 	@Test(expected = IllegalArgumentException.class)
 	public void checksumIllegalArgTest() throws IOException {
 
@@ -80,7 +104,7 @@ public class FileUtilsTest {
 	@Test(expected = IOException.class)
 	public void checksumIOTest() throws IOException {
 
-		File file = new File("");
+		File file = missingPath();
 		FileUtils.checksum(file, new CRC32());
 
 	}
@@ -134,7 +158,7 @@ public class FileUtilsTest {
 	@Test(expected = IOException.class)
 	public void checksumCRC32IOTest() throws IOException {
 
-		File file = new File("");
+		File file = missingPath();
 		FileUtils.checksumCRC32(file);
 
 	}
@@ -167,7 +191,7 @@ public class FileUtilsTest {
 
 	@Test(expected = IllegalArgumentException.class)
 	public void cleanDirectoryIOExceptionTest() throws IOException {
-		File dir1 = new File("");
+		File dir1 = missingPath();
 		FileUtils.cleanDirectory(dir1);
 
 	}
@@ -275,8 +299,8 @@ public class FileUtilsTest {
 	@Test(expected = IOException.class)
 	public void copyDirectoryIOTest() throws IOException {
 
-		File dir1 = new File("");
-		File dir2 = new File("");
+		File dir1 = missingPath("missing-dir-1");
+		File dir2 = missingPath("missing-dir-2");
 		FileUtils.copyDirectory(dir1, dir2);
 
 	}
@@ -310,8 +334,8 @@ public class FileUtilsTest {
 
 	@Test(expected = IOException.class)
 	public void copyFileIOTest() throws IOException {
-		File file1 = new File("");
-		File file2 = new File("");
+		File file1 = missingPath("missing-file-1");
+		File file2 = missingPath("missing-file-2");
 		FileUtils.copyFile(file1, file2);
 	}
 
@@ -360,7 +384,7 @@ public class FileUtilsTest {
 	@Test(expected = IOException.class)
 	public void copyFileStreamIOTest() throws IOException {
 
-		File file = new File("");
+		File file = missingPath();
 		OutputStream os = new OutputStream() {
 
 			@Override
@@ -386,7 +410,7 @@ public class FileUtilsTest {
 				return 0;
 			}
 		};
-		File file1 = new File("");
+		File file1 = directoryPath();
 		FileUtils.copyInputStreamToFile(istream, file1);
 
 	}
@@ -633,7 +657,7 @@ public class FileUtilsTest {
 	@Test(expected = IOException.class)
 	public void lineIteratorIOTest() throws IOException {
 
-		File file = new File("");
+		File file = missingPath();
 		LineIterator lItr = FileUtils.lineIterator(file);
 		lItr.hasNext();
 
@@ -656,7 +680,7 @@ public class FileUtilsTest {
 	@Test(expected = IOException.class)
 	public void lineIteratorWithEncodingIOTest() throws IOException {
 
-		File file = new File("");
+		File file = missingPath();
 		LineIterator lItr = FileUtils.lineIterator(file, "UTF-8");
 		lItr.hasNext();
 
@@ -709,7 +733,7 @@ public class FileUtilsTest {
 	public void moveDirectoryIOTest() throws IOException {
 		try {
 			File dirSource = folder.newFolder("dirSource");
-			File dirDest = new File("");
+			File dirDest = existingFilePath();
 			FileUtils.moveDirectory(dirSource, dirDest);
 		} catch (java.io.IOException e) {
 
@@ -816,7 +840,7 @@ public class FileUtilsTest {
 	public void moveFileIOTest() throws IOException {
 		try {
 			File srcFile = folder.newFile("srcFile");
-			File destFile = new File("");
+			File destFile = directoryPath();
 			FileUtils.moveFile(srcFile, destFile);
 		} catch (java.io.IOException e) {
 
@@ -852,7 +876,7 @@ public class FileUtilsTest {
 	public void moveFileToDirectoryIOTest() throws IOException {
 		try {
 			File srcFile = folder.newFile("srcFile");
-			File destDir = new File("");
+			File destDir = missingPath("missing-dest-dir");
 			FileUtils.moveFileToDirectory(srcFile, destDir, false);
 		} catch (java.io.IOException e) {
 
@@ -877,7 +901,7 @@ public class FileUtilsTest {
 	public void moveToDirectoryIOTest() throws IOException {
 		try {
 			File srcFile = folder.newFile("srcFile.txt");
-			File destDir = new File("");
+			File destDir = missingPath("missing-dest-dir");
 			FileUtils.moveToDirectory(srcFile, destDir, false);
 
 		} catch (java.io.IOException e) {
@@ -1004,7 +1028,7 @@ public class FileUtilsTest {
 
 	@Test(expected = IOException.class)
 	public void readFileToByteArrayIOTest() throws IOException {
-		File file = new File("");
+		File file = missingPath();
 		FileUtils.readFileToByteArray(file);
 	}
 
@@ -1024,7 +1048,7 @@ public class FileUtilsTest {
 
 	@Test(expected = IOException.class)
 	public void readFileToStringIOTest() throws IOException {
-		File file = new File("");
+		File file = missingPath();
 		FileUtils.readFileToString(file, null);
 	}
 
@@ -1108,7 +1132,7 @@ public class FileUtilsTest {
 	@Test(expected = IllegalArgumentException.class)
 	public void sizeOfIllegalArgTest() {
 
-		File file = new File("");
+		File file = missingPath();
 		assertEquals(0, FileUtils.sizeOf(file));
 
 	}
@@ -1230,7 +1254,7 @@ public class FileUtilsTest {
 	@Test(expected = IOException.class)
 	public void writeWithStringEncIOTest() throws IOException {
 
-		File file = new File("");
+		File file = directoryPath();
 		FileUtils.write(file, "", "UTF-8");
 
 	}
@@ -1250,7 +1274,7 @@ public class FileUtilsTest {
 	@Test(expected = IOException.class)
 	public void writeWithCharsetEncIOTest() throws IOException {
 
-		File file = new File("");
+		File file = directoryPath();
 		FileUtils.write(file, "", Charset.defaultCharset());
 
 	}
@@ -1270,7 +1294,7 @@ public class FileUtilsTest {
 	@Test(expected = IOException.class)
 	public void writeWithCharsetEncAndAppendIOTest() throws IOException {
 
-		File file = new File("");
+		File file = directoryPath();
 		FileUtils.write(file, "", Charset.defaultCharset(), false);
 
 	}
@@ -1290,7 +1314,7 @@ public class FileUtilsTest {
 	@Test(expected = IOException.class)
 	public void writeWithStringEncAndAppendIOTest() throws IOException {
 
-		File file = new File("");
+		File file = directoryPath();
 		FileUtils.write(file, "", "UTF-8", false);
 
 	}
@@ -1312,7 +1336,7 @@ public class FileUtilsTest {
 	@Test(expected = IOException.class)
 	public void writeByteArrayToFileIOTest() throws IOException {
 
-		File file = new File("");
+		File file = directoryPath();
 		byte[] data = new byte[2];
 		FileUtils.writeByteArrayToFile(file, data);
 
@@ -1335,7 +1359,7 @@ public class FileUtilsTest {
 	@Test(expected = IOException.class)
 	public void writeByteArrayToFileWithAppendIOTest() throws IOException {
 
-		File file = new File("");
+		File file = directoryPath();
 		byte[] data = new byte[2];
 		FileUtils.writeByteArrayToFile(file, data, false);
 
@@ -1358,7 +1382,7 @@ public class FileUtilsTest {
 	@Test(expected = IOException.class)
 	public void writeByteArrayToFileWithOffsetIOTest() throws IOException {
 
-		File file = new File("");
+		File file = directoryPath();
 		byte[] data = new byte[2];
 		FileUtils.writeByteArrayToFile(file, data, 0, 1);
 
@@ -1381,7 +1405,7 @@ public class FileUtilsTest {
 	@Test(expected = IOException.class)
 	public void writeByteArrayToFileWithOffsetAndAppendIOTest() throws IOException {
 
-		File file = new File("");
+		File file = directoryPath();
 		byte[] data = new byte[2];
 		FileUtils.writeByteArrayToFile(file, data, 0, 1, false);
 
@@ -1404,7 +1428,7 @@ public class FileUtilsTest {
 	@Test(expected = IOException.class)
 	public void writeLinesIOTest() throws IOException {
 
-		File file = new File("");
+		File file = directoryPath();
 		Collection<String> lines = new ArrayList<String>();
 		FileUtils.writeLines(file, lines);
 
@@ -1427,7 +1451,7 @@ public class FileUtilsTest {
 	@Test(expected = IOException.class)
 	public void writeLinesWithAppendIOTest() throws IOException {
 
-		File file = new File("");
+		File file = directoryPath();
 		Collection<String> lines = new ArrayList<String>();
 		FileUtils.writeLines(file, lines, false);
 
@@ -1450,7 +1474,7 @@ public class FileUtilsTest {
 	@Test(expected = IOException.class)
 	public void writeLinesWithAppendAndLineEndingAndEncIOTest() throws IOException {
 
-		File file = new File("");
+		File file = directoryPath();
 		Collection<String> lines = new ArrayList<String>();
 		FileUtils.writeLines(file, "UTF-8", lines, null, false);
 
@@ -1473,7 +1497,7 @@ public class FileUtilsTest {
 	@Test(expected = IOException.class)
 	public void writeLinesWithLineEndingIOTest() throws IOException {
 
-		File file = new File("");
+		File file = directoryPath();
 		Collection<String> lines = new ArrayList<String>();
 		FileUtils.writeLines(file, lines, null);
 
@@ -1496,7 +1520,7 @@ public class FileUtilsTest {
 	@Test(expected = IOException.class)
 	public void writeLinesWithLineEndingAndEncIOTest() throws IOException {
 
-		File file = new File("");
+		File file = directoryPath();
 		Collection<String> lines = new ArrayList<String>();
 		FileUtils.writeLines(file, "UTF-8", lines, null);
 
@@ -1519,7 +1543,7 @@ public class FileUtilsTest {
 	@Test(expected = IOException.class)
 	public void writeLinesWithEncIOTest() throws IOException {
 
-		File file = new File("");
+		File file = directoryPath();
 		Collection<String> lines = new ArrayList<String>();
 		FileUtils.writeLines(file, "UTF-8", lines);
 
@@ -1542,7 +1566,7 @@ public class FileUtilsTest {
 	@Test(expected = IOException.class)
 	public void writeLinesWithEncAndAppendIOTest() throws IOException {
 
-		File file = new File("");
+		File file = directoryPath();
 		Collection<String> lines = new ArrayList<String>();
 		FileUtils.writeLines(file, "UTF-8", lines, false);
 
@@ -1565,7 +1589,7 @@ public class FileUtilsTest {
 	@Test(expected = IOException.class)
 	public void writeLinesWithLineEndingAndAppendIOTest() throws IOException {
 
-		File file = new File("");
+		File file = directoryPath();
 		Collection<String> lines = new ArrayList<String>();
 		FileUtils.writeLines(file, lines, null, false);
 
@@ -1588,7 +1612,7 @@ public class FileUtilsTest {
 	@Test(expected = IOException.class)
 	public void writeStringToFileIOTest() throws IOException {
 
-		File file = new File("");
+		File file = directoryPath();
 		String data = "sampleData";
 		FileUtils.writeStringToFile(file, data, Charset.defaultCharset());
 
@@ -1611,7 +1635,7 @@ public class FileUtilsTest {
 	@Test(expected = IOException.class)
 	public void writeStringToFileWithStringEncAndAppendIOTest() throws IOException {
 
-		File file = new File("");
+		File file = directoryPath();
 		String data = "sampleData";
 		FileUtils.writeStringToFile(file, data, "UTF-8", false);
 
@@ -1634,7 +1658,7 @@ public class FileUtilsTest {
 	@Test(expected = IOException.class)
 	public void writeStringToFileWithStringEncIOTest() throws IOException {
 
-		File file = new File("");
+		File file = directoryPath();
 		String data = "sampleData";
 		FileUtils.writeStringToFile(file, data, "UTF-8");
 
@@ -1657,7 +1681,7 @@ public class FileUtilsTest {
 	@Test(expected = IOException.class)
 	public void writeStringToFileWithAppendIOTest() throws IOException {
 
-		File file = new File("");
+		File file = directoryPath();
 		String data = "sampleData";
 		FileUtils.writeStringToFile(file, data, Charset.defaultCharset(), false);
 

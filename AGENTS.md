@@ -1,6 +1,6 @@
 # Commons
 
-JDK21 · Maven3.9+ · Boot **4.1.1**. `cd kernel && mvn clean install`. No `kernel-bom`.
+JDK25 · Maven3.9+ · Boot **4.1.1**. `cd kernel && mvn clean install`. No `kernel-bom`.
 
 DB: `mosip_kernel` (UIN/VID/OTP/assigned; PRID DDL→Pre-Reg). Keep `mosip_authdevice`/`mosip_regdevice` separate. Schema Δ → all `db_*`.
 
