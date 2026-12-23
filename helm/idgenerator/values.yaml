@@ -383,3 +383,5 @@ istio:
   enabled: true
   gateway: istio-system/internal
   prefix: /v1/idgenerator
+  extraPrefixes:
+    - /v1/ridgenerator
