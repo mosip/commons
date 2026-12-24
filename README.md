@@ -105,7 +105,7 @@ All database SQL scripts are available in the [db scripts](./db_scripts) directo
 # Local Setup
 
 ## Prerequisites
-- **JDK:** 21  
+- **JDK:** 25  
 - **Maven:** 3.9+  
 - **Docker:** Latest  
 - **PostgreSQL:** 10+  

@@ -6,12 +6,12 @@
 	<parent>
 		<groupId>io.mosip.kernel</groupId>
 		<artifactId>kernel-parent</artifactId>
-		<version>1.4.0-SNAPSHOT</version>
+		<version>1.5.0-SNAPSHOT</version>
 		<relativePath>../pom.xml</relativePath>
 	</parent>
 
 	<artifactId>kernel-core</artifactId>
-	<version>1.4.0-SNAPSHOT</version>
+	<version>1.5.0-SNAPSHOT</version>
 	<name>Kernel Core</name>
 	<description>Single published library: SPIs plus folded implementations (generators, validators, Hibernate, logger, PDF, templates, websub, …). Other MOSIP modules depend on this JAR only.</description>
 	<url>https://github.com/mosip/commons</url>

@@ -53,7 +53,7 @@ Identity is Keycloak. There are no MOSIP schema scripts in this module.
 # Local Setup
 
 ## Prerequisites
-- **JDK:** 21
+- **JDK:** 25
 - **Maven:** 3.9+
 - **Docker:** Latest (optional)
 - **Keycloak/IDP:** Required for a full run
@@ -78,7 +78,7 @@ Uses files in [mosip-config](https://github.com/mosip/mosip-config/tree/master).
 mvn -pl kernel-auth-service -am clean install -Dmaven.javadoc.skip=true "-Dgpg.skip=true"
 ```
 
-3. Start with `run-local.sh` / `run-local.bat`. **Do not** copy cluster GC flags (`UseZGC`, …) onto the command line. Cluster injects them as `JDK_JAVA_OPTIONS` (Helm `additionalResources.javaOpts`). Local JDK 21 defaults are enough.
+3. Start with `run-local.sh` / `run-local.bat`. **Do not** copy cluster GC flags (`UseZGC`, …) onto the command line. Cluster injects them as `JDK_JAVA_OPTIONS` (Helm `additionalResources.javaOpts`). Local JDK 25 defaults are enough.
 
 ### Helper scripts
 

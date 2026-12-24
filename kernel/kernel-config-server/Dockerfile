@@ -1,4 +1,4 @@
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:25-jre
 
 # can be passed during Docker build as build time environment for  keystore location for encryption
 ARG encrypt_keyStore_location
@@ -80,5 +80,5 @@ EXPOSE 51000
 
 #CMD  ./execute-jar.sh
 # GC/heap/encoding flags come from JDK_JAVA_OPTIONS (Helm additionalResources.javaOpts / cluster env).
-# Local: omit them; Temurin 21 defaults are enough. Optional: docker run -e JDK_JAVA_OPTIONS="..."
+# Local: omit them; Temurin 25 defaults are enough. Optional: docker run -e JDK_JAVA_OPTIONS="..."
 CMD java -jar kernel-config-server.jar

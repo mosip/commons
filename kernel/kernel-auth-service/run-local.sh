@@ -81,8 +81,8 @@ check_prereqs() {
   local ver
   ver="$(java -version 2>&1 | head -n 1 || true)"
   echo "java: $ver"
-  if ! echo "$ver" | grep -E '"21[\. "]' >/dev/null 2>&1; then
-    echo "warn: JDK 21 is required. Continuing anyway." >&2
+  if ! echo "$ver" | grep -E '"25[\. "]' >/dev/null 2>&1; then
+    echo "warn: JDK 25 is required. Continuing anyway." >&2
   fi
 }
 

@@ -6,12 +6,12 @@
 	<parent>
 		<groupId>io.mosip.kernel</groupId>
 		<artifactId>kernel-parent</artifactId>
-		<version>1.4.0-SNAPSHOT</version>
+		<version>1.5.0-SNAPSHOT</version>
 		<relativePath>../pom.xml</relativePath>
 	</parent>
 
 	<artifactId>kernel-config-server</artifactId>
-	<version>1.4.0-SNAPSHOT</version>
+	<version>1.5.0-SNAPSHOT</version>
 	<name>Kernel Config Server</name>
 	<description>Spring Cloud Config Server for all MOSIP microservices (servlet path /config). Install after conf-secrets. Not merged into other kernel HTTP services.</description>
 	<url>https://github.com/mosip/commons</url>

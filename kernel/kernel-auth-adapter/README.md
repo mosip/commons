@@ -17,7 +17,7 @@ Do not merge this module into `kernel-auth-service`. Spring Security matchers: `
 # Local Setup
 
 ## Prerequisites
-- **JDK:** 21
+- **JDK:** 25
 - **Maven:** 3.9+
 - commons **`kernel-core`** installed first
 

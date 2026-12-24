@@ -54,7 +54,7 @@ Stays a **separate JVM** from idgenerator. Do not change `/v1/notifier` without 
 
 | Tool | Version / notes |
 |------|-----------------|
-| JDK | **21** (`JAVA_HOME` set) |
+| JDK | **25** (`JAVA_HOME` set) |
 | Maven | **3.9+** |
 | OS | Windows 10/11, Linux, or macOS |
 | Optional | `curl` (smoke checks) |
@@ -179,12 +179,12 @@ Import the **`kernel`** Maven project (open `commons/kernel` or load `kernel/pom
 |---------|--------|
 | Main class | `io.mosip.kernel.emailnotification.NotificationBootApplication` |
 | VM options | `-Dspring.profiles.active=local -Dserver.port=8083` |
-| JDK | 21 |
+| JDK | 25 |
 
 ### IntelliJ IDEA
 
 1. **File → Open** → `commons/kernel` (or repo root, then open the `kernel` module).
-2. Wait for Maven import; select **JDK 21**.
+2. Wait for Maven import; select **JDK 25**.
 3. Open `NotificationBootApplication.java`.
 4. **Run → Edit Configurations… → + → Application**
    - Name: `kernel-notification-service (local)`
@@ -199,7 +199,7 @@ Optional: Maven tool window → `kernel-notification-service` → Plugins → `s
 ### Eclipse / STS
 
 1. **File → Import → Existing Maven Projects** → select `commons/kernel`.
-2. Set **Java 21** (**Project → Properties → Java Build Path / Java Compiler**).
+2. Set **Java 25** (**Project → Properties → Java Build Path / Java Compiler**).
 3. Right-click `NotificationBootApplication` → **Run As → Run Configurations… → Java Application**
    - Main class: `io.mosip.kernel.emailnotification.NotificationBootApplication`
    - **Arguments → VM arguments:** `-Dspring.profiles.active=local -Dserver.port=8083`
@@ -209,7 +209,7 @@ Optional: Maven tool window → `kernel-notification-service` → Plugins → `s
 
 1. Install **Extension Pack for Java** (and optionally **Spring Boot Extension Pack**).
 2. Open the `commons` folder (or `kernel`).
-3. Let Java import Maven; select **JDK 21** if prompted.
+3. Let Java import Maven; select **JDK 25** if prompted.
 4. Add `.vscode/launch.json`:
 
 ```json
@@ -270,7 +270,7 @@ curl -X POST "http://localhost:8083/v1/notifier/sms/send" \
 | Symptom | What to do |
 |---------|------------|
 | `Port 8083 was already in use` | `run-local.bat stop` / `./run-local.sh stop`, or free the port |
-| Wrong Java / build fails | Confirm `java -version` is 21; set `JAVA_HOME` |
+| Wrong Java / build fails | Confirm `java -version` is 25; set `JAVA_HOME` |
 | IDE cannot find main class | Reimport Maven; build `kernel-notification-service` first |
 | Health not reachable | Wait for `Started NotificationBootApplication` in `.local/logs/notifier.log` |
 | `Fetching config from server at : http://localhost:8888` | Profile `local` must be active so [`bootstrap-local.properties`](src/main/resources/bootstrap-local.properties) disables the config client. Rebuild after changing that file. |

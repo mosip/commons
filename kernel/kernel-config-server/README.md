@@ -55,7 +55,7 @@ Install after `conf-secrets`; those secrets are durable. Do not merge into other
 
 | Tool | Version / notes |
 |------|-----------------|
-| JDK | **21** (`JAVA_HOME` set) |
+| JDK | **25** (`JAVA_HOME` set) |
 | Maven | **3.9+** |
 | OS | Windows 10/11, Linux, or macOS |
 | Optional | `curl` (smoke checks); [mosip-config](https://github.com/mosip/mosip-config) clone for real configs |
@@ -179,12 +179,12 @@ Import the **`kernel`** Maven project (open `commons/kernel` or load `kernel/pom
 |---------|--------|
 | Main class | `io.mosip.kernel.config.server.ConfigServerBootApplication` |
 | VM options | `-Dspring.profiles.active=local,native -Dserver.port=51000` |
-| JDK | 21 |
+| JDK | 25 |
 
 ### IntelliJ IDEA
 
 1. **File → Open** → `commons/kernel` (or repo root, then open the `kernel` module).
-2. Wait for Maven import; select **JDK 21**.
+2. Wait for Maven import; select **JDK 25**.
 3. Open `ConfigServerBootApplication.java`.
 4. **Run → Edit Configurations… → + → Application**
    - Name: `kernel-config-server (local)`
@@ -199,7 +199,7 @@ Optional: Maven tool window → `kernel-config-server` → Plugins → `spring-b
 ### Eclipse / STS
 
 1. **File → Import → Existing Maven Projects** → select `commons/kernel`.
-2. Set **Java 21** (**Project → Properties → Java Build Path / Java Compiler**).
+2. Set **Java 25** (**Project → Properties → Java Build Path / Java Compiler**).
 3. Right-click `ConfigServerBootApplication` → **Run As → Run Configurations… → Java Application**
    - Main class: `io.mosip.kernel.config.server.ConfigServerBootApplication`
    - **Arguments → VM arguments:** `-Dspring.profiles.active=local,native -Dserver.port=51000`
@@ -209,7 +209,7 @@ Optional: Maven tool window → `kernel-config-server` → Plugins → `spring-b
 
 1. Install **Extension Pack for Java** (and optionally **Spring Boot Extension Pack**).
 2. Open the `commons` folder (or `kernel`).
-3. Let Java import Maven; select **JDK 21** if prompted.
+3. Let Java import Maven; select **JDK 25** if prompted.
 4. Add `.vscode/launch.json`:
 
 ```json
@@ -268,7 +268,7 @@ On Windows use forward slashes, e.g. `file:D:/mosip/mosip-config/config,classpat
 | Symptom | What to do |
 |---------|------------|
 | `Port 51000 was already in use` | `run-local.bat stop` / `./run-local.sh stop`, or free the port |
-| Wrong Java / build fails | Confirm `java -version` is 21; set `JAVA_HOME` |
+| Wrong Java / build fails | Confirm `java -version` is 25; set `JAVA_HOME` |
 | IDE cannot find main class | Reimport Maven; build `kernel-config-server` first |
 | Health not reachable | Wait for `Started ConfigServerBootApplication` in `.local/logs/config-server.log` |
 | Need Git-backed config | Use profile `composite` and the sections below (not `local,native`) |

@@ -1,4 +1,4 @@
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:25-jre-alpine
 
 ARG SOURCE
 ARG COMMIT_HASH
@@ -47,5 +47,5 @@ USER ${container_user_uid}:${container_user_gid}
 EXPOSE 8091
 
 # GC/heap/encoding flags come from JDK_JAVA_OPTIONS (Helm additionalResources.javaOpts / cluster env).
-# Local: omit them; Temurin 21 defaults are enough. Optional: docker run -e JDK_JAVA_OPTIONS="..."
+# Local: omit them; Temurin 25 defaults are enough. Optional: docker run -e JDK_JAVA_OPTIONS="..."
 CMD java -Dspring.cloud.config.label="${spring_config_label_env}" -Dspring.profiles.active="${active_profile_env}" -Dspring.cloud.config.uri="${spring_config_url_env}" -jar ${current_module_env}.jar
