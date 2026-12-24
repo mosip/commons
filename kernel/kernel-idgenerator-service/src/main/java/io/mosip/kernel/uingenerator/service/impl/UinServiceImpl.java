@@ -1,13 +1,14 @@
-/**
- * 
- */
+
 package io.mosip.kernel.uingenerator.service.impl;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+import jakarta.annotation.PostConstruct;
+
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,123 +27,160 @@ import io.mosip.kernel.uingenerator.repository.UinRepository;
 import io.mosip.kernel.uingenerator.repository.UinRepositoryAssigned;
 import io.mosip.kernel.uingenerator.service.UinService;
 import io.mosip.kernel.uingenerator.util.UINMetaDataUtil;
+import io.mosip.kernel.uingenerator.util.UinBloomFilter;
+
 import io.vertx.core.logging.Logger;
 import io.vertx.core.logging.LoggerFactory;
 import io.vertx.ext.web.RoutingContext;
-import org.springframework.beans.factory.annotation.Value;
 
-/**
- * @author Dharmesh Khandelwal
- * @author Megha Tanga
- * @author Urvil Joshi
- * @since 1.0.0
- *
- */
 @Component
 public class UinServiceImpl implements UinService {
 
-	private Logger LOGGER = LoggerFactory.getLogger(UinServiceImpl.class);
+    private Logger LOGGER = LoggerFactory.getLogger(UinServiceImpl.class);
 
-	/**
-	 * Field for {@link #uinRepository}
-	 */
-	@Autowired
-	private UinRepository uinRepository;
-	
-	@Autowired
-	private UinRepositoryAssigned uinRepositoryAssigned;
+    @Autowired
+    private UinRepository uinRepository;
 
-	/**
-	 * instance of {@link UINMetaDataUtil}
-	 */
-	@Autowired
-	private UINMetaDataUtil metaDataUtil;
-	
-	@Autowired
-	private VertxAuthenticationProvider authHandler;
-	
-	@Value("${mosip.kernel.uin.page.size:50000}")
-	private int pageSize;
+    @Autowired
+    private UinRepositoryAssigned uinRepositoryAssigned;
 
-	/*
-	 * (non-Javadoc)
-	 * 
-	 * @see io.mosip.kernel.core.uingenerator.service.UinGeneratorService#getId()
-	 */
-	@Transactional
-	@Override
-	public UinResponseDto getUin(RoutingContext routingContext) {
-		UinResponseDto uinResponseDto = new UinResponseDto();
-		UinEntity uinBean = uinRepository.findFirstByStatus(UinGeneratorConstant.UNUSED);
-		if (uinBean != null) {
-			uinRepository.updateStatus(UinGeneratorConstant.ISSUED, authHandler.getContextUser(routingContext),
-					DateUtils.getUTCCurrentDateTime(), uinBean.getUin());
-			uinResponseDto.setUin(uinBean.getUin());
-		} else {
-			throw new UinNotFoundException(UinGeneratorErrorCode.UIN_NOT_FOUND.getErrorCode(),
-					UinGeneratorErrorCode.UIN_NOT_FOUND.getErrorMessage());
-		}
-		return uinResponseDto;
-	}
+    @Autowired
+    private UINMetaDataUtil metaDataUtil;
 
-	
+    @Autowired
+    private VertxAuthenticationProvider authHandler;
 
-	/*
-	 * (non-Javadoc)
-	 * 
-	 * @see
-	 * io.mosip.kernel.uingenerator.service.UinGeneratorService#updateUinStatus(io.
-	 * vertx.core.json.JsonObject)
-	 */
-	@Override
-	public UinStatusUpdateReponseDto updateUinStatus(UinEntity uinAck, RoutingContext routingContext) {
-		UinStatusUpdateReponseDto uinResponseDto = new UinStatusUpdateReponseDto();
-		UinEntity existingUin = uinRepository.findByUin(uinAck.getUin());
-		if (existingUin != null) {
-			if (UinGeneratorConstant.ISSUED.equals(existingUin.getStatus())) {
-				metaDataUtil.setUpdateMetaData(existingUin, routingContext);
-				if (UinGeneratorConstant.ASSIGNED.equals(uinAck.getStatus())) {
-					existingUin.setStatus(UinGeneratorConstant.ASSIGNED);
-					uinRepository.save(existingUin);
-				} else if (UinGeneratorConstant.UNASSIGNED.equals(uinAck.getStatus())) {
-					existingUin.setStatus(UinGeneratorConstant.UNUSED);
-					uinRepository.save(existingUin);
-				} else {
-					throw new UinStatusNotFoundException(UinGeneratorErrorCode.UIN_STATUS_NOT_FOUND.getErrorCode(),
-							UinGeneratorErrorCode.UIN_STATUS_NOT_FOUND.getErrorMessage());
-				}
-			} else {
-				throw new UinNotIssuedException(UinGeneratorErrorCode.UIN_NOT_ISSUED.getErrorCode(),
-						UinGeneratorErrorCode.UIN_NOT_ISSUED.getErrorMessage());
-			}
-		} else {
-			throw new UinNotFoundException(UinGeneratorErrorCode.UIN_NOT_FOUND.getErrorCode(),
-					UinGeneratorErrorCode.UIN_NOT_FOUND.getErrorMessage());
-		}
-		uinResponseDto.setUin(existingUin.getUin());
-		uinResponseDto.setStatus(existingUin.getStatus());
-		return uinResponseDto;
-	}
+    @Value("${mosip.kernel.uin.page.size:50000}")
+    private int pageSize;
 
-	@Transactional(transactionManager = "transactionManager")
-	@Override
-	public void transferUin() {
-		List<UinEntity> uinEntities=uinRepository.findByStatus(UinGeneratorConstant.ISSUED, pageSize);
-		List<UinEntityAssigned> uinEntitiesAssined = convertUinEntitiesListToUinEntitiesAssignedList(uinEntities);
-		uinRepositoryAssigned.saveAll(uinEntitiesAssined);
-	    uinRepository.deleteAll(uinEntities);
-	}
+    private UinBloomFilter uinBloomFilter;
 
-	private List<UinEntityAssigned> convertUinEntitiesListToUinEntitiesAssignedList(List<UinEntity> uinEntities) {
-		return uinEntities.stream()
-				.map(UinEntityAssigned::new)
-				.collect(Collectors.toList());
-	}
+    @PostConstruct
+    public void initializeBloomFilter() {
+        List<String> assignedUins = uinRepositoryAssigned.findAllAssignedUins();
 
-	@Override
-	public boolean uinExist(String uin) {
-	Optional<UinEntityAssigned> uinEntityAssignedOptional=uinRepositoryAssigned.findById(uin);
-	return uinEntityAssignedOptional.isPresent();
-	}
-	
+        uinBloomFilter = new UinBloomFilter(100_000_000L, 0.001);
+
+        assignedUins.forEach(uinBloomFilter::add);
+
+        LOGGER.info("Bloom Filter initialized with "
+                + assignedUins.size() + " assigned UINs");
+    }
+
+    @Transactional
+    @Override
+    public UinResponseDto getUin(RoutingContext routingContext) {
+        UinResponseDto uinResponseDto = new UinResponseDto();
+
+        UinEntity uinBean =
+                uinRepository.findFirstByStatus(UinGeneratorConstant.UNUSED);
+
+        if (uinBean != null) {
+            uinRepository.updateStatus(
+                    UinGeneratorConstant.ISSUED,
+                    authHandler.getContextUser(routingContext),
+                    DateUtils.getUTCCurrentDateTime(),
+                    uinBean.getUin());
+
+            uinResponseDto.setUin(uinBean.getUin());
+        } else {
+            throw new UinNotFoundException(
+                    UinGeneratorErrorCode.UIN_NOT_FOUND.getErrorCode(),
+                    UinGeneratorErrorCode.UIN_NOT_FOUND.getErrorMessage());
+        }
+
+        return uinResponseDto;
+    }
+
+    @Override
+    public UinStatusUpdateReponseDto updateUinStatus(
+            UinEntity uinAck, RoutingContext routingContext) {
+
+        UinStatusUpdateReponseDto uinResponseDto =
+                new UinStatusUpdateReponseDto();
+
+        UinEntity existingUin = uinRepository.findByUin(uinAck.getUin());
+
+        if (existingUin != null) {
+            if (UinGeneratorConstant.ISSUED.equals(existingUin.getStatus())) {
+
+                metaDataUtil.setUpdateMetaData(existingUin, routingContext);
+
+                if (UinGeneratorConstant.ASSIGNED.equals(uinAck.getStatus())) {
+                    existingUin.setStatus(UinGeneratorConstant.ASSIGNED);
+                    uinRepository.save(existingUin);
+
+                } else if (UinGeneratorConstant.UNASSIGNED.equals(uinAck.getStatus())) {
+                    existingUin.setStatus(UinGeneratorConstant.UNUSED);
+                    uinRepository.save(existingUin);
+
+                } else {
+                    throw new UinStatusNotFoundException(
+                            UinGeneratorErrorCode.UIN_STATUS_NOT_FOUND.getErrorCode(),
+                            UinGeneratorErrorCode.UIN_STATUS_NOT_FOUND.getErrorMessage());
+                }
+
+            } else {
+                throw new UinNotIssuedException(
+                        UinGeneratorErrorCode.UIN_NOT_ISSUED.getErrorCode(),
+                        UinGeneratorErrorCode.UIN_NOT_ISSUED.getErrorMessage());
+            }
+
+        } else {
+            throw new UinNotFoundException(
+                    UinGeneratorErrorCode.UIN_NOT_FOUND.getErrorCode(),
+                    UinGeneratorErrorCode.UIN_NOT_FOUND.getErrorMessage());
+        }
+
+        uinResponseDto.setUin(existingUin.getUin());
+        uinResponseDto.setStatus(existingUin.getStatus());
+
+        return uinResponseDto;
+    }
+
+    @Transactional(transactionManager = "transactionManager")
+    @Override
+    public synchronized void transferUin() {
+
+        List<UinEntity> uinEntities =
+                uinRepository.findByStatus(UinGeneratorConstant.ISSUED, pageSize);
+
+        List<UinEntityAssigned> assignedEntities =
+                convertUinEntitiesListToUinEntitiesAssignedList(uinEntities);
+
+        uinRepositoryAssigned.saveAll(assignedEntities);
+
+        synchronized (this) {
+            assignedEntities.forEach(
+                    entity -> uinBloomFilter.add(entity.getUin()));
+        }
+
+        uinRepository.deleteAll(uinEntities);
+    }
+
+    private List<UinEntityAssigned>
+            convertUinEntitiesListToUinEntitiesAssignedList(
+                    List<UinEntity> uinEntities) {
+
+        return uinEntities.stream()
+                .map(UinEntityAssigned::new)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public synchronized boolean uinExist(String uin) {
+
+        if (uin == null || uin.isBlank()) {
+            return false;
+        }
+
+        if (!uinBloomFilter.mightContain(uin)) {
+            return false;
+        }
+
+        Optional<UinEntityAssigned> assignedUin =
+                uinRepositoryAssigned.findById(uin);
+
+        return assignedUin.isPresent();
+    }
 }
