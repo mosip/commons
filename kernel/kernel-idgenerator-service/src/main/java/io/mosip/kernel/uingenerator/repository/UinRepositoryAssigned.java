@@ -22,5 +22,7 @@ import io.mosip.kernel.uingenerator.entity.UinEntityAssigned;
 @Repository
 public interface UinRepositoryAssigned extends JpaRepository<UinEntityAssigned, String> {
 
+    @Query("SELECT u.uin FROM UinEntityAssigned u WHERE u.isDeleted = false")
+    List<String> findAllAssignedUins();
 
 }
