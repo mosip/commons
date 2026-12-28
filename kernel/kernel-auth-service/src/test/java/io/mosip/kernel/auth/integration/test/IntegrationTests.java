@@ -1444,7 +1444,8 @@ public class IntegrationTests {
 	@Test
 	/**
 	 * Keycloak 18+ rejects an access token as {@code id_token_hint}; logout then
-	 * retries with {@code client_id} only.
+	 * ends sessions via admin {@code POST /users/{sub}/logout}, not a cookie-less
+	 * {@code client_id} GET.
 	 *
 	 * @throws Exception if the HTTP call fails
 	 */
@@ -1458,14 +1459,23 @@ public class IntegrationTests {
 		String clientOnly = UriComponentsBuilder.fromUriString(logoutBase)
 				.queryParam(KeycloakConstants.CLIENT_ID, "mosip-local")
 				.toUriString();
+		Map<String, String> adminParams = new HashMap<>();
+		adminParams.put(AuthConstant.REALM_ID, "mosip");
+		adminParams.put("userID", "9dbe1401-5454-499a-9a1b-75ae683d426a");
+		String adminLogout = UriComponentsBuilder
+				.fromUriString(keycloakBaseUrl.concat("/users/{userID}/logout"))
+				.buildAndExpand(adminParams)
+				.toString();
 		when(authRestTemplate.getForEntity(Mockito.eq(withHint), Mockito.eq(String.class)))
 				.thenThrow(new HttpClientErrorException(HttpStatus.BAD_REQUEST, "400", "invalid hint".getBytes(),
 						Charset.defaultCharset()));
-		when(authRestTemplate.getForEntity(Mockito.eq(clientOnly), Mockito.eq(String.class)))
-				.thenReturn(ResponseEntity.ok(""));
+		when(keycloakRestTemplate.exchange(Mockito.eq(adminLogout), Mockito.eq(HttpMethod.POST), Mockito.any(),
+				Mockito.eq(String.class))).thenReturn(new ResponseEntity<>(HttpStatus.NO_CONTENT));
 		Cookie cookie = new Cookie("Authorization", mockToken);
 		mockMvc.perform(delete("/logout/user").contentType(MediaType.APPLICATION_JSON).cookie(cookie))
 				.andExpect(status().isOk()).andExpect(jsonPath("$.response.status", is("Success")));
+		Mockito.verify(authRestTemplate, Mockito.never()).getForEntity(Mockito.eq(clientOnly),
+				Mockito.eq(String.class));
 	}
 	
 	@Test

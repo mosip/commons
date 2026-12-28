@@ -720,9 +720,12 @@ public class AuthServiceImpl implements AuthService {
 	// Logger logger = LoggerFactory.getLogger(this.getClass().getName());
 
 	/**
-	 * Ends the IAM session. Always sends {@code client_id}. First tries
+	 * Ends the IAM session. First tries OpenID logout with {@code client_id} and
 	 * {@code id_token_hint} (Keycloak 16 accepted an access token there). On HTTP
-	 * 400 retries with {@code client_id} only (Keycloak 18+).
+	 * 400 (Keycloak 18+ rejects that hint) does not retry the cookie-less
+	 * {@code client_id} GET — that returns a confirmation page and leaves the
+	 * session active. Instead POSTs admin {@code /users/{sub}/logout}, which
+	 * ends sessions on 16 and 26.
 	 */
 	@Override
 	public AuthResponseDto logoutUser(String token) {
@@ -731,37 +734,42 @@ public class AuthServiceImpl implements AuthService {
 		}
 		Map<String, String> pathparams = new HashMap<>();
 		String issuer = tokenValidator.getissuer(token);
-		ResponseEntity<String> response = null;
 		AuthResponseDto authResponseDto = new AuthResponseDto();
-		UriComponentsBuilder withClient = UriComponentsBuilder
+		String hintUrl = UriComponentsBuilder
 				.fromUriString(issuer + "/protocol/openid-connect/logout")
-				.queryParam(KeycloakConstants.CLIENT_ID, clientID);
-		String hintUrl = withClient.cloneBuilder()
+				.queryParam(KeycloakConstants.CLIENT_ID, clientID)
 				.queryParam(KeycloakConstants.ID_TOKEN_HINT, token)
 				.buildAndExpand(pathparams)
 				.toUriString();
-		String clientUrl = withClient.buildAndExpand(pathparams).toUriString();
 
 		LOGGER.info("logout request (token omitted)");
+		boolean loggedOut;
 		try {
 			try {
 				// Keycloak 16 accepted an access token as id_token_hint.
-				response = authRestTemplate.getForEntity(hintUrl, String.class);
+				ResponseEntity<String> response = authRestTemplate.getForEntity(hintUrl, String.class);
+				loggedOut = response.getStatusCode().is2xxSuccessful();
 			} catch (HttpClientErrorException e) {
 				if (e.getStatusCode().value() != 400) {
 					throw e;
 				}
-				// Keycloak 18+ rejects an access token as id_token_hint; client_id is enough.
-				LOGGER.info("IAM rejected id_token_hint; retrying with client_id only");
-				response = authRestTemplate.getForEntity(clientUrl, String.class);
+				String userId = JWT.decode(token).getSubject();
+				if (EmptyCheckUtils.isNullEmpty(userId)) {
+					throw new AuthenticationServiceException(AuthErrorCode.INVALID_TOKEN.getErrorMessage());
+				}
+				LOGGER.info("IAM rejected id_token_hint; ending sessions via admin API");
+				keycloakImpl.logoutUserSessions(userId, tokenValidator.getKeycloakRealm(token));
+				loggedOut = true;
 			}
+		} catch (JWTDecodeException e) {
+			throw new AuthenticationServiceException(AuthErrorCode.INVALID_TOKEN.getErrorMessage());
 		} catch (HttpClientErrorException | HttpServerErrorException e) {
 			LOGGER.error("error occcur in logout : {}", e.getStatusCode());
 			throw new AuthManagerException(AuthErrorCode.REST_EXCEPTION.getErrorCode(),
 					AuthErrorCode.REST_EXCEPTION.getErrorMessage() + e.getStatusCode());
 		}
 
-		if (response.getStatusCode().is2xxSuccessful()) {
+		if (loggedOut) {
 			authResponseDto.setMessage(SUCCESSFULLY_LOGGED_OUT);
 			authResponseDto.setStatus(SUCCESS);
 		} else {
