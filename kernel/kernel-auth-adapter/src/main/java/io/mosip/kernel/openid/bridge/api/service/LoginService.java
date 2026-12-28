@@ -80,15 +80,32 @@ public interface LoginService {
 			String redirectURI);
 
 	/**
-	 * Builds the IAM end-session URL (RP-initiated logout) using the current token
-	 * as {@code id_token_hint} and the given post-logout redirect.
+	 * Builds the IAM end-session URL (RP-initiated logout).
+	 * <p>
+	 * Keycloak 18+ requires {@code client_id} or {@code id_token_hint} when
+	 * {@code post_logout_redirect_uri} is set. Implementations must send
+	 * {@code client_id} and, when an ID token is available, {@code id_token_hint}.
+	 * The redirect URI must be encoded once.
 	 *
-	 * @param token       ID token (or access token used as hint) for the IdP logout
-	 *                    request
+	 * @param token       access token used to resolve the issuer (and as hint only
+	 *                    when it is an ID token)
 	 * @param redirectURI post-logout redirect URI for the browser
 	 * @return fully expanded logout/end-session URL
 	 */
 	String logoutUser(String token, String redirectURI);
+
+	/**
+	 * Same as {@link #logoutUser(String, String)} with an optional ID token for
+	 * {@code id_token_hint}. Default uses {@code idToken} when present.
+	 *
+	 * @param token       access token used to resolve the issuer
+	 * @param idToken     OIDC ID token, or {@code null}
+	 * @param redirectURI post-logout redirect URI for the browser
+	 * @return fully expanded logout/end-session URL
+	 */
+	default String logoutUser(String token, String idToken, String redirectURI) {
+		return logoutUser(idToken != null && !idToken.isEmpty() ? idToken : token, redirectURI);
+	}
 
 	/**
 	 * Creates a cookie that expires immediately so the browser drops the auth

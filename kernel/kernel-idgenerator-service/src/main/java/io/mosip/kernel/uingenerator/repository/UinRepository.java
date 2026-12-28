@@ -90,7 +90,7 @@ public interface UinRepository extends JpaRepository<UinEntity, String> {
 	 */
 	@Modifying
 	@Query(value = "UPDATE kernel.uin SET uin_status=:status, upd_by=:contextUser, upd_dtimes=:uptimes where uin=:uin AND uin_status='ISSUED'", nativeQuery = true)
-	int updateStatusIfIssued(@Param("status") String status, @Param("contextUser") String contextUser,
+	public int updateStatusIfIssued(@Param("status") String status, @Param("contextUser") String contextUser,
 			@Param("uptimes") LocalDateTime uptimes, @Param("uin") String uin);
 	
 	/**

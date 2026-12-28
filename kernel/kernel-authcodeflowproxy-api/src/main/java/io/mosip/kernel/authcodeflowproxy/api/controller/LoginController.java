@@ -369,18 +369,19 @@ public class LoginController {
 	@ResponseFilter
 	@GetMapping(value = "/logout/user")
 	public void logoutUser(
-			@CookieValue(value = "Authorization", required = false) String token,@RequestParam(name = "redirecturi", required = true) String redirectURI, HttpServletResponse res) throws IOException {
+			@CookieValue(value = "Authorization", required = false) String token,@RequestParam(name = "redirecturi", required = true) String redirectURI, HttpServletRequest req, HttpServletResponse res) throws IOException {
 		String redirectURL = new String(Base64.decodeBase64(redirectURI));
 		if(!matchesAllowedUrls(redirectURL)) {
 			redirectURL = redirectURL.replaceAll("[\n\r]", " ");
 			LOGGER.error("Url {} was not part of allowed url's", redirectURL.replaceAll("[\n\r]", "_"));
 			throw new ServiceException(Errors.ALLOWED_URL_EXCEPTION.getErrorCode(), Errors.ALLOWED_URL_EXCEPTION.getErrorMessage());
 		}
+		String idToken = idTokenCookie(req);
 		String uri = "";
 		if(offlineLogout) {
-		   uri = loginService.logoutUser(token,redirectURI);
+		   uri = loginService.logoutUser(token, idToken, redirectURI);
 		} else {
-		   uri = loginService.logoutUser(token,redirectURL);
+		   uri = loginService.logoutUser(token, idToken, redirectURL);
 		}	
 		if(offlineLogout) {
 			Cookie cookie = loginService.createExpiringCookie();
@@ -398,6 +399,27 @@ public class LoginController {
 		
 		res.setStatus(302);
 		res.sendRedirect(uri);
+	}
+
+	/**
+	 * Reads the ID-token cookie when {@link #validateIdToken} stored one. Cookie
+	 * name is {@code idToken} from the environment, default {@link #ID_TOKEN}.
+	 *
+	 * @param req current request
+	 * @return cookie value, or {@code null}
+	 */
+	private String idTokenCookie(HttpServletRequest req) {
+		String name = this.environment.getProperty(IDTOKEN, ID_TOKEN);
+		Cookie[] cookies = req.getCookies();
+		if (cookies == null) {
+			return null;
+		}
+		for (Cookie cookie : cookies) {
+			if (name.equals(cookie.getName())) {
+				return cookie.getValue();
+			}
+		}
+		return null;
 	}
 
 }

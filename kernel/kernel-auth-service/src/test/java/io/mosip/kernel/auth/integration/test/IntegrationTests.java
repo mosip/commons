@@ -1430,11 +1430,39 @@ public class IntegrationTests {
 		StringBuilder urlBuilder = new StringBuilder().append("https://dev.mosip.net/keycloak/auth/realms/mosip")
 				.append("/protocol/openid-connect/logout");
 		UriComponentsBuilder uriComponentsBuilder = UriComponentsBuilder.fromUriString(urlBuilder.toString())
+				.queryParam(KeycloakConstants.CLIENT_ID, "mosip-local")
 				.queryParam(KeycloakConstants.ID_TOKEN_HINT, mockToken);
 
 		when(authRestTemplate.getForEntity(Mockito.eq(uriComponentsBuilder.toUriString()), Mockito.eq(String.class)))
 				.thenReturn(ResponseEntity.ok(""));
 
+		Cookie cookie = new Cookie("Authorization", mockToken);
+		mockMvc.perform(delete("/logout/user").contentType(MediaType.APPLICATION_JSON).cookie(cookie))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.response.status", is("Success")));
+	}
+
+	@Test
+	/**
+	 * Keycloak 18+ rejects an access token as {@code id_token_hint}; logout then
+	 * retries with {@code client_id} only.
+	 *
+	 * @throws Exception if the HTTP call fails
+	 */
+	public void logoutRetryWithoutHintWhenIamRejectsAccessTokenHint() throws Exception {
+		String mockToken = "eyJhbGciOiJSUzI1NiIsInR5cCIgOiAiSldUIiwia2lkIiA6ICJzNmYxcDYwYWVDTTBrNy1NaW9sN0Zib2FTdXlRYm95UC03S1RUTmVWLWZNIn0.eyJqdGkiOiJmYTU4Y2NjMC00ZDRiLTQ2ZjAtYjgwOC0yMWI4ZTdhNmMxNDMiLCJleHAiOjE2NDAxODc3MTksIm5iZiI6MCwiaWF0IjoxNjQwMTUxNzE5LCJpc3MiOiJodHRwczovL2Rldi5tb3NpcC5uZXQva2V5Y2xvYWsvYXV0aC9yZWFsbXMvbW9zaXAiLCJhdWQiOiJhY2NvdW50Iiwic3ViIjoiOWRiZTE0MDEtNTQ1NC00OTlhLTlhMWItNzVhZTY4M2Q0MjZhIiwidHlwIjoiQmVhcmVyIiwiYXpwIjoibW9zaXAtcmVzaWRlbnQtY2xpZW50IiwiYXV0aF90aW1lIjowLCJzZXNzaW9uX3N0YXRlIjoiY2QwYjU5NjEtOTYzMi00NmE0LWIzMzgtODc4MWEzNDVmMTZiIiwiYWNyIjoiMSIsImFsbG93ZWQtb3JpZ2lucyI6WyJodHRwczovL2Rldi5tb3NpcC5uZXQiXSwicmVhbG1fYWNjZXNzIjp7InJvbGVzIjpbIkNSRURFTlRJQUxfUkVRVUVTVCIsIlJFU0lERU5UIiwib2ZmbGluZV9hY2Nlc3MiLCJQQVJUTkVSX0FETUlOIiwidW1hX3Byb3RlY3Rpb24iXX0sInJlc291cmNlX2FjY2VzcyI6eyJtb3NpcC1yZXNpZGVudC1jbGllbnQiOnsicm9sZXMiOlsidW1hX3Byb3RlY3Rpb24iXX0sImFjY291bnQiOnsicm9sZXMiOlsibWFuYWdlLWFjY291bnQiLCJtYW5hZ2UtYWNjb3VudC1saW5rcyIsInZpZXctcHJvZmlsZSJdfX0sInNjb3BlIjoicHJvZmlsZSBlbWFpbCIsImNsaWVudEhvc3QiOiIxMC4yNDQuNS4xNDgiLCJlbWFpbF92ZXJpZmllZCI6ZmFsc2UsImNsaWVudElkIjoibW9zaXAtcmVzaWRlbnQtY2xpZW50IiwicHJlZmVycmVkX3VzZXJuYW1lIjoic2VydmljZS1hY2NvdW50LW1vc2lwLXJlc2lkZW50LWNsaWVudCIsImNsaWVudEFkZHJlc3MiOiIxMC4yNDQuNS4xNDgifQ.xZq1m3mBTEvFDENKFOI59QsSl3sd_TSDNbhTAOq4x_x_4voPc4hh08gIxUdsVHfXY4T0P8DdZ1xNt8xd1VWc33Hc4b_3kK7ksGY4wwqtb0-pDLQGajCGuG6vebC1rYcjsGRbJ1Gnrj_F2RNY4Ky6Nq5SAJ1Lh_NVKNKFghAXb3YrlmqlmCB1fCltC4XBqNnF5_k4uzLCu_Wr0lt_M87X97DktaRGLOD2_HY1Ire9YPsWkoO8y7X_DRCY59yQDVgYs2nAiR6Am-c55Q0fEQ0HuB4IJHlhtMHm27dXPdOEhFhR8ZPOyeO6ZIcIm0ZTDjusrruqWy2_yO5fe3XIHkCOAw";
+		String logoutBase = "https://dev.mosip.net/keycloak/auth/realms/mosip/protocol/openid-connect/logout";
+		String withHint = UriComponentsBuilder.fromUriString(logoutBase)
+				.queryParam(KeycloakConstants.CLIENT_ID, "mosip-local")
+				.queryParam(KeycloakConstants.ID_TOKEN_HINT, mockToken)
+				.toUriString();
+		String clientOnly = UriComponentsBuilder.fromUriString(logoutBase)
+				.queryParam(KeycloakConstants.CLIENT_ID, "mosip-local")
+				.toUriString();
+		when(authRestTemplate.getForEntity(Mockito.eq(withHint), Mockito.eq(String.class)))
+				.thenThrow(new HttpClientErrorException(HttpStatus.BAD_REQUEST, "400", "invalid hint".getBytes(),
+						Charset.defaultCharset()));
+		when(authRestTemplate.getForEntity(Mockito.eq(clientOnly), Mockito.eq(String.class)))
+				.thenReturn(ResponseEntity.ok(""));
 		Cookie cookie = new Cookie("Authorization", mockToken);
 		mockMvc.perform(delete("/logout/user").contentType(MediaType.APPLICATION_JSON).cookie(cookie))
 				.andExpect(status().isOk()).andExpect(jsonPath("$.response.status", is("Success")));
@@ -1459,6 +1487,7 @@ public class IntegrationTests {
 		StringBuilder urlBuilder = new StringBuilder().append("https://dev.mosip.net/keycloak/auth/realms/mosip")
 				.append("/protocol/openid-connect/logout");
 		UriComponentsBuilder uriComponentsBuilder = UriComponentsBuilder.fromUriString(urlBuilder.toString())
+				.queryParam(KeycloakConstants.CLIENT_ID, "mosip-local")
 				.queryParam(KeycloakConstants.ID_TOKEN_HINT, mockToken);
 
 		when(authRestTemplate.getForEntity(Mockito.eq(uriComponentsBuilder.toUriString()), Mockito.eq(String.class)))
@@ -1488,6 +1517,7 @@ public class IntegrationTests {
 		StringBuilder urlBuilder = new StringBuilder().append("https://dev.mosip.net/keycloak/auth/realms/mosip")
 				.append("/protocol/openid-connect/logout");
 		UriComponentsBuilder uriComponentsBuilder = UriComponentsBuilder.fromUriString(urlBuilder.toString())
+				.queryParam(KeycloakConstants.CLIENT_ID, "mosip-local")
 				.queryParam(KeycloakConstants.ID_TOKEN_HINT, mockToken);
 
 		when(authRestTemplate.getForEntity(Mockito.eq(uriComponentsBuilder.toUriString()), Mockito.eq(String.class)))
@@ -1517,6 +1547,7 @@ public class IntegrationTests {
 		StringBuilder urlBuilder = new StringBuilder().append("https://dev.mosip.net/keycloak/auth/realms/mosip")
 				.append("/protocol/openid-connect/logout");
 		UriComponentsBuilder uriComponentsBuilder = UriComponentsBuilder.fromUriString(urlBuilder.toString())
+				.queryParam(KeycloakConstants.CLIENT_ID, "mosip-local")
 				.queryParam(KeycloakConstants.ID_TOKEN_HINT, mockToken);
 		when(authRestTemplate.getForEntity(Mockito.eq(uriComponentsBuilder.toUriString()), Mockito.eq(String.class)))
 		.thenThrow(new HttpClientErrorException(HttpStatus.NOT_FOUND, "404","not found".getBytes(),

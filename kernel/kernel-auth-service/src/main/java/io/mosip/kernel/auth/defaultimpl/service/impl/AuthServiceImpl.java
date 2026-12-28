@@ -719,10 +719,10 @@ public class AuthServiceImpl implements AuthService {
 
 	// Logger logger = LoggerFactory.getLogger(this.getClass().getName());
 
-	/*
-	 * (non-Javadoc)
-	 * 
-	 * @see io.mosip.kernel.auth.service.AuthService#logoutUser(java.lang.String)
+	/**
+	 * Ends the IAM session. Always sends {@code client_id}. First tries
+	 * {@code id_token_hint} (Keycloak 16 accepted an access token there). On HTTP
+	 * 400 retries with {@code client_id} only (Keycloak 18+).
 	 */
 	@Override
 	public AuthResponseDto logoutUser(String token) {
@@ -733,19 +733,32 @@ public class AuthServiceImpl implements AuthService {
 		String issuer = tokenValidator.getissuer(token);
 		ResponseEntity<String> response = null;
 		AuthResponseDto authResponseDto = new AuthResponseDto();
-		StringBuilder urlBuilder = new StringBuilder().append(issuer).append("/protocol/openid-connect/logout");
-		UriComponentsBuilder uriComponentsBuilder = UriComponentsBuilder.fromUriString(urlBuilder.toString())
-				.queryParam(KeycloakConstants.ID_TOKEN_HINT, token);
+		UriComponentsBuilder withClient = UriComponentsBuilder
+				.fromUriString(issuer + "/protocol/openid-connect/logout")
+				.queryParam(KeycloakConstants.CLIENT_ID, clientID);
+		String hintUrl = withClient.cloneBuilder()
+				.queryParam(KeycloakConstants.ID_TOKEN_HINT, token)
+				.buildAndExpand(pathparams)
+				.toUriString();
+		String clientUrl = withClient.buildAndExpand(pathparams).toUriString();
 
-		LOGGER.info("logout user {} uri: {}", token, uriComponentsBuilder.toUriString());
+		LOGGER.info("logout request (token omitted)");
 		try {
-			response = authRestTemplate.getForEntity(uriComponentsBuilder.buildAndExpand(pathparams).toUriString(),
-					String.class);
-
+			try {
+				// Keycloak 16 accepted an access token as id_token_hint.
+				response = authRestTemplate.getForEntity(hintUrl, String.class);
+			} catch (HttpClientErrorException e) {
+				if (e.getStatusCode().value() != 400) {
+					throw e;
+				}
+				// Keycloak 18+ rejects an access token as id_token_hint; client_id is enough.
+				LOGGER.info("IAM rejected id_token_hint; retrying with client_id only");
+				response = authRestTemplate.getForEntity(clientUrl, String.class);
+			}
 		} catch (HttpClientErrorException | HttpServerErrorException e) {
-			LOGGER.error("error occcur in logout : {}", e.getResponseBodyAsString());
+			LOGGER.error("error occcur in logout : {}", e.getStatusCode());
 			throw new AuthManagerException(AuthErrorCode.REST_EXCEPTION.getErrorCode(),
-					AuthErrorCode.REST_EXCEPTION.getErrorMessage() + e.getResponseBodyAsString());
+					AuthErrorCode.REST_EXCEPTION.getErrorMessage() + e.getStatusCode());
 		}
 
 		if (response.getStatusCode().is2xxSuccessful()) {
@@ -755,7 +768,7 @@ public class AuthServiceImpl implements AuthService {
 			authResponseDto.setMessage(LOG_OUT_FAILED);
 			authResponseDto.setStatus(FAILED);
 		}
-		LOGGER.info("logout status {} for token {}", authResponseDto.getStatus(), token);
+		LOGGER.info("logout status {}", authResponseDto.getStatus());
 		return authResponseDto;
 	}
 

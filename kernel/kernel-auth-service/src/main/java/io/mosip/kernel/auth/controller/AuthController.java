@@ -619,7 +619,7 @@ public class AuthController {
 	public ResponseWrapper<AuthResponseDto> logoutUser(
 			@CookieValue(value = "Authorization", required = false) String token, HttpServletResponse res) {
 		AuthResponseDto authResponseDto = authService.logoutUser(token);
-		LOGGER.info("logout user " + token + ". Response " + authResponseDto.getStatus());
+		LOGGER.info("logout status {}", authResponseDto.getStatus());
 		ResponseWrapper<AuthResponseDto> responseWrapper = new ResponseWrapper<>();
 		responseWrapper.setResponse(authResponseDto);
 		return responseWrapper;
