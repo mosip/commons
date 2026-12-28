@@ -259,6 +259,8 @@ public class LoginController {
 				Cookie idTokenCookie = new Cookie(idTokenProperty, idToken);
 				setCookieParams(idTokenCookie,true,true,"/");
 				res.addCookie(idTokenCookie);
+			} else {
+				expireIdTokenCookie(res);
 			}
 		}
 		res.setStatus(302);
@@ -383,18 +385,10 @@ public class LoginController {
 		} else {
 		   uri = loginService.logoutUser(token, idToken, redirectURL);
 		}	
+		expireIdTokenCookie(res);
 		if(offlineLogout) {
 			Cookie cookie = loginService.createExpiringCookie();
 			res.addCookie(cookie);
-			
-			if(validateIdToken) {
-				String idTokenProperty  = this.environment.getProperty(IDTOKEN, ID_TOKEN);
-				//Create expiring id_token cookie
-				Cookie idTokenCookie = new Cookie(idTokenProperty, null);
-				idTokenCookie.setMaxAge(0);
-				setCookieParams(idTokenCookie,true,true,"/");
-				res.addCookie(idTokenCookie);
-			}
 		}
 		
 		res.setStatus(302);
@@ -420,6 +414,20 @@ public class LoginController {
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * Expires the ID-token cookie so a later login or logout cannot reuse a
+	 * leftover hint from a previous session.
+	 *
+	 * @param res HTTP response that receives the expired cookie
+	 */
+	private void expireIdTokenCookie(HttpServletResponse res) {
+		String idTokenProperty = this.environment.getProperty(IDTOKEN, ID_TOKEN);
+		Cookie idTokenCookie = new Cookie(idTokenProperty, null);
+		idTokenCookie.setMaxAge(0);
+		setCookieParams(idTokenCookie, true, true, "/");
+		res.addCookie(idTokenCookie);
 	}
 
 }

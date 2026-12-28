@@ -96,7 +96,8 @@ public interface LoginService {
 
 	/**
 	 * Same as {@link #logoutUser(String, String)} with an optional ID token for
-	 * {@code id_token_hint}. Default uses {@code idToken} when present.
+	 * {@code id_token_hint}. The default keeps {@code token} as the issuer input
+	 * and ignores {@code idToken}; implementations that send a hint must override.
 	 *
 	 * @param token       access token used to resolve the issuer
 	 * @param idToken     OIDC ID token, or {@code null}
@@ -104,7 +105,7 @@ public interface LoginService {
 	 * @return fully expanded logout/end-session URL
 	 */
 	default String logoutUser(String token, String idToken, String redirectURI) {
-		return logoutUser(idToken != null && !idToken.isEmpty() ? idToken : token, redirectURI);
+		return logoutUser(token, redirectURI);
 	}
 
 	/**

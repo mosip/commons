@@ -590,9 +590,12 @@ public class LoginServiceImpl implements LoginServiceV2 {
 	 * via {@link JWTUtils#getissuer(String)}, appends {@link #endSessionEndpointPath},
 	 * and adds {@code client_id} plus {@link #postLogoutRedirectURIParamKey}.
 	 * {@code client_id} is always set (Keycloak 18+ requires it; 16 ignores extra
-	 * params). {@code id_token_hint} is set only when {@code idToken} is present so
-	 * an access token is never sent as the hint (26 rejects that). The redirect is
-	 * encoded once by {@link UriComponentsBuilder} (do not pre-encode).
+	 * params). {@code id_token_hint} is set only when {@code idToken} is the ID
+	 * token for the same session as {@code token} ({@code sub} and
+	 * {@code sid}/{@code session_state}). An access token is never sent as the
+	 * hint (26 rejects that). OIDC RP-initiated logout is a browser GET, so a
+	 * bound hint is a query parameter by spec. The redirect is encoded once by
+	 * {@link UriComponentsBuilder} (do not pre-encode).
 	 *
 	 * @param token access token used to resolve the Keycloak issuer (must be non-empty)
 	 * @param redirectURI offline: Base64-encoded application URL; online: already-decoded
@@ -622,7 +625,7 @@ public class LoginServiceImpl implements LoginServiceV2 {
 		UriComponentsBuilder uriComponentsBuilder = UriComponentsBuilder
 				.fromUriString(issuer + endSessionEndpointPath)
 				.queryParam(Constants.CLIENT_ID, clientID);
-		if (!EmptyCheckUtils.isNullEmpty(idToken)) {
+		if (JWTUtils.idTokenBoundToAccessToken(token, idToken)) {
 			uriComponentsBuilder.queryParam(Constants.ID_TOKEN_HINT, idToken);
 		}
 		uriComponentsBuilder.queryParam(postLogoutRedirectURIParamKey.trim(), redirectURI);
