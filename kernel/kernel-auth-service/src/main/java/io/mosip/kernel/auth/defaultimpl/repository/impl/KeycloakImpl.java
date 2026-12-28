@@ -693,6 +693,24 @@ public class KeycloakImpl implements DataStore {
 	}
 
 	/**
+	 * Ends all Keycloak sessions for the user. Admin
+	 * {@code POST /users/{id}/logout} works on Keycloak 16 and 26 without a
+	 * browser cookie or a valid {@code id_token_hint}.
+	 *
+	 * @param keycloakUserId Keycloak user UUID ({@code sub} from the access token)
+	 * @param realmId        realm that issued the token
+	 */
+	public void logoutUserSessions(String keycloakUserId, String realmId) {
+		Map<String, String> pathParams = new HashMap<>();
+		pathParams.put(AuthConstant.REALM_ID, realmId);
+		pathParams.put("userID", keycloakUserId);
+		UriComponentsBuilder uriComponentsBuilder = UriComponentsBuilder
+				.fromUriString(keycloakBaseUrl.concat("/users/{userID}/logout"));
+		callKeycloakService(uriComponentsBuilder.buildAndExpand(pathParams).toString(), HttpMethod.POST,
+				new HttpEntity<>(null, new HttpHeaders()));
+	}
+
+	/**
 	 * Maps a MOSIP registration request to a Keycloak create-user body (roles,
 	 * credentials, mobile/gender attributes).
 	 *

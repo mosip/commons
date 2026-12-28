@@ -60,4 +60,47 @@ public class JWTUtils {
 	public static String getSubClaimValueFromToken(String token, String propertyName) {
 		return JWT.decode(token).getClaim(propertyName).asString();
 	}
+
+	/**
+	 * Whether {@code idToken} is the ID token for the same Keycloak session as
+	 * {@code accessToken}. Requires matching {@code sub} and matching {@code sid}
+	 * or {@code session_state}. A cookie that cannot be bound is not used as
+	 * {@code id_token_hint}.
+	 *
+	 * @param accessToken current Authorization cookie JWT
+	 * @param idToken     ID-token cookie JWT
+	 * @return {@code true} only when both decode and identify the same session
+	 */
+	public static boolean idTokenBoundToAccessToken(String accessToken, String idToken) {
+		if (accessToken == null || accessToken.isEmpty() || idToken == null || idToken.isEmpty()) {
+			return false;
+		}
+		try {
+			DecodedJWT access = JWT.decode(accessToken);
+			DecodedJWT id = JWT.decode(idToken);
+			String accessSub = access.getSubject();
+			if (accessSub == null || accessSub.isEmpty() || !accessSub.equals(id.getSubject())) {
+				return false;
+			}
+			String accessSid = sessionId(access);
+			String idSid = sessionId(id);
+			return accessSid != null && !accessSid.isEmpty() && accessSid.equals(idSid);
+		} catch (Exception e) {
+			return false;
+		}
+	}
+
+	/**
+	 * Keycloak session id from {@code sid}, falling back to {@code session_state}.
+	 *
+	 * @param jwt decoded access or ID token
+	 * @return session id, or {@code null}
+	 */
+	private static String sessionId(DecodedJWT jwt) {
+		String sid = jwt.getClaim("sid").asString();
+		if (sid != null && !sid.isEmpty()) {
+			return sid;
+		}
+		return jwt.getClaim("session_state").asString();
+	}
 }

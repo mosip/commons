@@ -1,8 +1,10 @@
 package io.mosip.kernel.openid.bridge.api.utils;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 import java.lang.reflect.Constructor;
 
@@ -37,6 +39,19 @@ public class JWTUtilsTest {
 	public void getSubClaimValueFromTokenReadsSubject() {
 		assertEquals("user1", JWTUtils.getSubClaimValueFromToken(token, "sub"));
 		assertNull(JWTUtils.getSubClaimValueFromToken(token, "missing"));
+	}
+
+	@Test
+	public void idTokenBoundToAccessTokenRequiresSameSubAndSession() {
+		String access = JWT.create().withSubject("user1").withClaim("session_state", "sess-1")
+				.sign(Algorithm.HMAC256("unit-test-secret-unit-test-secret"));
+		String matchingId = JWT.create().withSubject("user1").withClaim("session_state", "sess-1")
+				.sign(Algorithm.HMAC256("unit-test-secret-unit-test-secret"));
+		String otherSession = JWT.create().withSubject("user1").withClaim("session_state", "sess-2")
+				.sign(Algorithm.HMAC256("unit-test-secret-unit-test-secret"));
+		assertTrue(JWTUtils.idTokenBoundToAccessToken(access, matchingId));
+		assertFalse(JWTUtils.idTokenBoundToAccessToken(access, otherSession));
+		assertFalse(JWTUtils.idTokenBoundToAccessToken(access, null));
 	}
 
 	@Test

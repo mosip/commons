@@ -138,10 +138,11 @@ public interface AuthService extends AuthZService, AuthNService {
 	}
 
 	/**
-	 * Logs the user out of Keycloak using RP-initiated logout
-	 * ({@code id_token_hint}).
+	 * Logs the user out of Keycloak. Implementations try OpenID logout with
+	 * {@code id_token_hint}, then admin user-session logout when Keycloak 18+
+	 * rejects an access token as the hint.
 	 *
-	 * @param token ID token or access token used as logout hint
+	 * @param token access token used as logout hint and to resolve {@code sub}
 	 * @return logout status and message
 	 */
 	public AuthResponseDto logoutUser(String token);

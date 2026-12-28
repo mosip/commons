@@ -583,42 +583,53 @@ public class LoginServiceImpl implements LoginServiceV2 {
 	}
 
 	/**
-	 * Builds the post-logout redirect target.
+	 * Builds the Keycloak RP-initiated logout URL.
 	 * <p>
 	 * Offline logout Base64-decodes {@code redirectURI} and returns it (cookies are
-	 * expired by the controller). Online logout reads {@code iss} from {@code token} via
-	 * {@link JWTUtils#getissuer(String)}, appends {@link #endSessionEndpointPath}, and
-	 * adds a URL-encoded {@link #postLogoutRedirectURIParamKey} using
-	 * {@link UriComponentsBuilder#fromUriString(String)}.
+	 * expired by the controller). Online logout reads {@code iss} from {@code token}
+	 * via {@link JWTUtils#getissuer(String)}, appends {@link #endSessionEndpointPath},
+	 * and adds {@code client_id} plus {@link #postLogoutRedirectURIParamKey}.
+	 * {@code client_id} is always set (Keycloak 18+ requires it; 16 ignores extra
+	 * params). {@code id_token_hint} is set only when {@code idToken} is the ID
+	 * token for the same session as {@code token} ({@code sub} and
+	 * {@code sid}/{@code session_state}). An access token is never sent as the
+	 * hint (26 rejects that). OIDC RP-initiated logout is a browser GET, so a
+	 * bound hint is a query parameter by spec. The redirect is encoded once by
+	 * {@link UriComponentsBuilder} (do not pre-encode).
 	 *
 	 * @param token access token used to resolve the Keycloak issuer (must be non-empty)
 	 * @param redirectURI offline: Base64-encoded application URL; online: already-decoded
 	 *                    post-logout URL
 	 * @return URL to which the browser should be redirected
 	 * @throws AuthenticationServiceException if {@code token} is null or empty
-	 * @throws ServiceException if UTF-8 encoding of the post-logout URI fails
 	 */
 	@Override
-	public String logoutUser(String token,String redirectURI) {
+	public String logoutUser(String token, String redirectURI) {
+		return logoutUser(token, null, redirectURI);
+	}
+
+	/**
+	 * {@inheritDoc}
+	 */
+	@Override
+	public String logoutUser(String token, String idToken, String redirectURI) {
 		if (EmptyCheckUtils.isNullEmpty(token)) {
 			throw new AuthenticationServiceException(Errors.INVALID_TOKEN.getErrorMessage());
 		}
-		
-		if(offlineLogout) {
+
+		if (offlineLogout) {
 			return new String(Base64.decodeBase64(redirectURI.getBytes()));
 		}
-		
+
 		String issuer = JWTUtils.getissuer(token);
-		StringBuilder urlBuilder = new StringBuilder().append(issuer).append(endSessionEndpointPath);
-		UriComponentsBuilder uriComponentsBuilder;
-		try {
-			uriComponentsBuilder = UriComponentsBuilder.fromUriString(urlBuilder.toString())
-					.queryParam(postLogoutRedirectURIParamKey, URLEncoder.encode(redirectURI, StandardCharsets.UTF_8.toString()));
-		} catch (UnsupportedEncodingException e) {
-			throw new ServiceException(Errors.UNSUPPORTED_ENCODING_EXCEPTION.getErrorCode(),
-					Errors.UNSUPPORTED_ENCODING_EXCEPTION.getErrorMessage() + Constants.WHITESPACE + e.getMessage(), e);
+		UriComponentsBuilder uriComponentsBuilder = UriComponentsBuilder
+				.fromUriString(issuer + endSessionEndpointPath)
+				.queryParam(Constants.CLIENT_ID, clientID);
+		if (JWTUtils.idTokenBoundToAccessToken(token, idToken)) {
+			uriComponentsBuilder.queryParam(Constants.ID_TOKEN_HINT, idToken);
 		}
-		return uriComponentsBuilder.build().toString();
+		uriComponentsBuilder.queryParam(postLogoutRedirectURIParamKey.trim(), redirectURI);
+		return uriComponentsBuilder.build(false).encode().toUriString();
 	}
 
 }
